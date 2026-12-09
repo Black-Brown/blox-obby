@@ -63,6 +63,28 @@
             pointer-events: auto;
         }
 
+        #roomStatus {
+            position: absolute;
+            top: 100%;
+            left: 14px;
+            height: 26px;
+            cursor: default;
+        }
+
+        #roomCode {
+            width: 100%;
+            max-width: 260px;
+            margin-top: 6px;
+            padding: 8px 12px;
+            border: 1px solid #64748b;
+            border-radius: 8px;
+            background: #191b1d;
+            color: #fff;
+            font: inherit;
+            text-align: center;
+            text-transform: uppercase;
+        }
+
         .rbx-pill {
             background: rgba(25, 27, 29, 0.78);
             backdrop-filter: blur(8px);
@@ -420,6 +442,7 @@
             </button>
         </div>
 
+        <span id="roomStatus" class="rbx-pill hidden" role="status"></span>
         <div class="top-group">
             <div class="rbx-pill" style="cursor:default;">
                 <span>🪙</span>
@@ -553,12 +576,19 @@
                 <div>🎮 <strong>Controles:</strong> WASD/Flechas o Joystick + Espacio para Saltar + Arrastrar cámara.</div>
             </div>
 
-            <button id="startGameBtn" class="rbx-play-btn">
-                ▶ JUGAR AHORA
-            </button>
+            <form id="startGameForm">
+                <label for="roomCode" style="display:block;margin-top:14px;">Código de sala (opcional)</label>
+                <input id="roomCode" type="text" maxlength="16" pattern="[A-Za-z0-9\-]{3,16}"
+                    placeholder="Ej. OBBY123" autocomplete="off" autocapitalize="characters"
+                    spellcheck="false" title="De 3 a 16 letras, números o guiones">
+                <button id="startGameBtn" type="submit" class="rbx-play-btn">
+                    ▶ JUGAR AHORA
+                </button>
+            </form>
         </div>
     </div>
 
+<script src="./multiplayer.js"></script>
 <script>
 /**
  * ============================================================================
@@ -1355,6 +1385,9 @@ function render() {
     for (const npc of game.npcs) {
         collectRobloxCharacter(allFaces, basis, npc, false);
     }
+    for (const { avatar } of multiplayer.players.values()) {
+        collectRobloxCharacter(allFaces, basis, avatar);
+    }
 
     // 6. Ordenar todas las caras de atrás hacia adelante (Algoritmo del Pintor)
     allFaces.sort((a, b) => b.depth - a.depth);
@@ -1459,6 +1492,7 @@ function gameLoop(timestamp) {
     game.lastTime = timestamp;
 
     update(dt);
+    multiplayer.tick(player, timestamp, dt);
     render();
 
     requestAnimationFrame(gameLoop);
@@ -1590,7 +1624,9 @@ const closeAvatar = () => {
 document.getElementById('closeAvatarBtn').addEventListener('click', closeAvatar);
 document.getElementById('doneAvatarBtn').addEventListener('click', closeAvatar);
 
-document.getElementById('startGameBtn').addEventListener('click', () => {
+document.getElementById('startGameForm').addEventListener('submit', event => {
+    event.preventDefault();
+    const room = document.getElementById('roomCode').value.toUpperCase();
     sfx.init();
     document.getElementById('startModal').classList.add('hidden');
     document.getElementById('robloxTopBar').classList.remove('hidden');
@@ -1605,6 +1641,11 @@ document.getElementById('startGameBtn').addEventListener('click', () => {
     game.running = true;
     game.lastTime = performance.now();
     requestAnimationFrame(gameLoop);
+    if (room) {
+        const status = document.getElementById('roomStatus');
+        status.classList.remove('hidden');
+        void multiplayer.join(room, message => { status.textContent = message; });
+    }
 });
 
 window.onload = () => {

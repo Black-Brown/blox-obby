@@ -1,0 +1,78 @@
+const multiplayer = (() => {
+    const projectUrl = 'https://popgjchyjeaewwzimaut.supabase.co';
+    const publicKey = 'sb_publishable_STJHlLKQvk6WPXA0BTzdGA_nEWiD1JA';
+    const players = new Map();
+    const timeout = 5000;
+    let channel;
+    let id;
+    let connected = false;
+    let lastSend = -Infinity;
+
+    function receive({ payload }) {
+        if (!connected || !payload || typeof payload.id !== 'string' || payload.id === id) return;
+        const { x, y, z, yaw, walkCycle, skin, shirt, pants, accessory } = payload;
+        if (![x, y, z, yaw, walkCycle].every(n => Number.isFinite(n) && Math.abs(n) < 1000000)) return;
+        if (![skin, shirt, pants].every(color => typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color))) return;
+        const target = { x, y, z, yaw, walkCycle, skin, shirt, pants, accessory: typeof accessory === 'string' ? accessory : '' };
+        const existing = players.get(payload.id);
+        const avatar = existing?.avatar ?? { ...target };
+        if (Math.hypot(avatar.x - x, avatar.y - y, avatar.z - z) > 6) Object.assign(avatar, target);
+        players.set(payload.id, { avatar, target, seen: performance.now() });
+    }
+
+    async function join(room, setStatus) {
+        setStatus('Conectando a ' + room + '…');
+        try {
+            const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.91.0/+esm');
+            const client = createClient(projectUrl, publicKey, {
+                auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+            });
+            id = crypto.randomUUID();
+            const roomChannel = client.channel('obby:' + room, { config: { presence: { key: id } } });
+            channel = roomChannel;
+            roomChannel
+                .on('broadcast', { event: 'move' }, receive)
+                .on('presence', { event: 'leave' }, ({ key }) => players.delete(key))
+                .subscribe(status => {
+                    connected = status === 'SUBSCRIBED';
+                    if (connected) {
+                        lastSend = -Infinity;
+                        setStatus('Sala ' + room);
+                        void roomChannel.track({ online: true });
+                    } else {
+                        players.clear();
+                        setStatus('Sala ' + room + ' · sin conexión');
+                    }
+                });
+        } catch {
+            setStatus('Sala ' + room + ' · no se pudo conectar');
+        }
+    }
+
+    function tick(player, now, dt) {
+        if (!connected) return;
+        if (now - lastSend >= 125) {
+            lastSend = now;
+            const { x, y, z, yaw, walkCycle, skin, shirt, pants, accessory } = player;
+            void channel.send({
+                type: 'broadcast',
+                event: 'move',
+                payload: { id, x, y, z, yaw, walkCycle, skin, shirt, pants, accessory }
+            });
+        }
+        const blend = 1 - Math.exp(-18 * dt);
+        for (const [key, { avatar, target, seen }] of players) {
+            if (now - seen > timeout) {
+                players.delete(key);
+                continue;
+            }
+            for (const axis of ['x', 'y', 'z']) avatar[axis] += (target[axis] - avatar[axis]) * blend;
+            const angle = target.yaw - avatar.yaw;
+            avatar.yaw += Math.atan2(Math.sin(angle), Math.cos(angle)) * blend;
+            const { walkCycle, skin, shirt, pants, accessory } = target;
+            Object.assign(avatar, { walkCycle, skin, shirt, pants, accessory });
+        }
+    }
+
+    return { join, tick, players };
+})();
