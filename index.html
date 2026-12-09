@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Blox Obby & Tycoon 3D (HTML, CSS y JS Puro)</title>
+    <style>
+        /* =====================================================================
+           ESTILOS CSS3 NATIVOS ESTILO ROBLOX (100% PURO, SIN FRAMEWORKS)
+           ===================================================================== */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #38bdf8;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #ffffff;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+
+        #gameCanvas:active {
+            cursor: grabbing;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Barra Superior Translúcida Estilo Roblox */
+        #robloxTopBar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 48px;
+            padding: 6px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        .top-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            pointer-events: auto;
+        }
+
+        .rbx-pill {
+            background: rgba(25, 27, 29, 0.78);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 10px;
+            height: 36px;
+            padding: 0 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.15s, transform 0.1s;
+        }
+
+        .rbx-pill:hover {
+            background: rgba(45, 48, 52, 0.9);
+        }
+
+        .rbx-pill:active {
+            transform: scale(0.96);
+        }
+
+        .rbx-icon-square {
+            width: 20px;
+            height: 20px;
+            border: 3px solid #ffffff;
+            border-radius: 4px;
+            transform: rotate(-12deg);
+            display: inline-block;
+        }
+
+        .coin-badge {
+            color: #fde047;
+            font-weight: 800;
+        }
+
+        .stage-badge {
+            color: #38bdf8;
+            font-weight: 800;
+        }
+
+        /* Leaderboard Estilo Roblox (Esquina Superior Derecha) */
+        #leaderboard {
+            position: fixed;
+            top: 56px;
+            right: 14px;
+            width: 215px;
+            background: rgba(25, 27, 29, 0.75);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 10px;
+            overflow: hidden;
+            z-index: 15;
+            font-size: 12px;
+        }
+
+        .lb-header {
+            background: rgba(0, 0, 0, 0.35);
+            padding: 6px 10px;
+            display: flex;
+            justify-content: space-between;
+            font-weight: 800;
+            color: #cbd5e1;
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+
+        .lb-row {
+            padding: 6px 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .lb-row.me {
+            background: rgba(56, 189, 248, 0.22);
+            font-weight: 800;
+        }
+
+        /* Chat Rápido Amigable (Esquina Superior Izquierda) */
+        #chatBox {
+            position: fixed;
+            top: 56px;
+            left: 14px;
+            width: 250px;
+            background: rgba(25, 27, 29, 0.68);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 10px;
+            padding: 8px;
+            z-index: 15;
+            font-size: 12px;
+        }
+
+        .chat-messages {
+            max-height: 92px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-bottom: 6px;
+        }
+
+        .chat-line {
+            line-height: 1.3;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+        }
+
+        .chat-quick-btns {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        .chat-btn {
+            background: rgba(255, 255, 255, 0.14);
+            border: none;
+            border-radius: 6px;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 7px;
+            cursor: pointer;
+        }
+
+        .chat-btn:hover {
+            background: rgba(255, 255, 255, 0.28);
+        }
+
+        /* Notificación Central Flotante */
+        #centerToast {
+            position: fixed;
+            top: 66px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(25, 27, 29, 0.88);
+            border: 2px solid #38bdf8;
+            border-radius: 999px;
+            padding: 7px 18px;
+            font-size: 14px;
+            font-weight: 800;
+            color: #ffffff;
+            z-index: 25;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        /* Controles Inferiores (Joystick Virtual + Botón Saltar + Ayuda) */
+        #bottomControls {
+            position: fixed;
+            bottom: 16px;
+            left: 16px;
+            right: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        .joystick-zone {
+            width: 118px;
+            height: 118px;
+            border-radius: 50%;
+            background: rgba(25, 27, 29, 0.42);
+            border: 2px solid rgba(255, 255, 255, 0.28);
+            position: relative;
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .joystick-knob {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.85);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+            position: absolute;
+            transform: translate(0px, 0px);
+        }
+
+        .controls-hint {
+            background: rgba(25, 27, 29, 0.74);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 12px;
+            padding: 8px 14px;
+            font-size: 12px;
+            color: #e2e8f0;
+            text-align: center;
+        }
+
+        .jump-btn {
+            width: 82px;
+            height: 82px;
+            border-radius: 50%;
+            background: rgba(25, 27, 29, 0.58);
+            border: 3px solid rgba(255, 255, 255, 0.65);
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 900;
+            letter-spacing: 0.04em;
+            pointer-events: auto;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+        }
+
+        .jump-btn:active {
+            transform: scale(0.92);
+            background: rgba(56, 189, 248, 0.7);
+        }
+
+        /* Modales (Pantalla de Inicio y Editor de Avatar) */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 40;
+        }
+
+        .rbx-modal {
+            background: #232527;
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            border-radius: 18px;
+            max-width: 440px;
+            width: 100%;
+            padding: 24px;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
+            color: #ffffff;
+        }
+
+        .rbx-title {
+            font-size: 26px;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .rbx-play-btn {
+            margin-top: 18px;
+            width: 100%;
+            height: 48px;
+            background: #00b06f;
+            hover: #009e63;
+            border: none;
+            border-radius: 10px;
+            color: #ffffff;
+            font-size: 18px;
+            font-weight: 900;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 0 #007a4d;
+            transition: transform 0.1s, filter 0.15s;
+        }
+
+        .rbx-play-btn:hover {
+            filter: brightness(1.08);
+        }
+
+        .rbx-play-btn:active {
+            transform: translateY(2px);
+        }
+
+        .avatar-section {
+            margin-top: 14px;
+        }
+
+        .avatar-label {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: #94a3b8;
+            margin-bottom: 6px;
+        }
+
+        .swatch-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .swatch-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            border: 3px solid transparent;
+            cursor: pointer;
+            transition: transform 0.12s;
+        }
+
+        .swatch-btn.active {
+            border-color: #ffffff;
+            transform: scale(1.12);
+        }
+
+        .acc-btn {
+            background: #393b3d;
+            border: 2px solid transparent;
+            border-radius: 8px;
+            color: #ffffff;
+            padding: 7px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .acc-btn.active {
+            border-color: #38bdf8;
+            background: #2b4c65;
+        }
+
+        @media (max-width: 720px) {
+            #leaderboard, #chatBox, .controls-hint {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Lienzo Principal del Motor 3D en Perspectiva -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Barra Superior Estilo Roblox -->
+    <div id="robloxTopBar" class="hidden">
+        <div class="top-group">
+            <button id="btnResetCheckpoint" class="rbx-pill" title="Volver al último checkpoint">
+                <span class="rbx-icon-square"></span>
+                <span>Reaparecer (R)</span>
+            </button>
+            <button id="btnToggleChat" class="rbx-pill" title="Mostrar u ocultar chat">
+                💬 Chat
+            </button>
+        </div>
+
+        <div class="top-group">
+            <div class="rbx-pill" style="cursor:default;">
+                <span>🪙</span>
+                <span id="coinText" class="coin-badge">50 B$</span>
+            </div>
+            <div class="rbx-pill" style="cursor:default;">
+                <span>🏁</span>
+                <span id="stageText" class="stage-badge">Etapa 1 / 8</span>
+            </div>
+            <button id="btnAvatar" class="rbx-pill">
+                <span>👤</span>
+                <span>Avatar</span>
+            </button>
+            <button id="btnCamAngle" class="rbx-pill" title="Girar cámara 45°">
+                <span>🎥</span>
+                <span>Cámara</span>
+            </button>
+            <button id="btnMute" class="rbx-pill" title="Sonido">
+                🔊
+            </button>
+        </div>
+    </div>
+
+    <!-- Chat Rápido Estilo Roblox -->
+    <div id="chatBox" class="hidden">
+        <div id="chatMessages" class="chat-messages">
+            <div class="chat-line"><strong style="color:#38bdf8;">[Sistema]:</strong> ¡Bienvenido a Blox Obby & Tycoon 3D!</div>
+            <div class="chat-line"><strong style="color:#facc15;">NoobMaster:</strong> ¡Hola! Vamos al Obby :D</div>
+        </div>
+        <div class="chat-quick-btns">
+            <button class="chat-btn" onclick="sendQuickChat('¡Hola a todos! 👋')">¡Hola!</button>
+            <button class="chat-btn" onclick="sendQuickChat('¡GG! 🎉')">¡GG!</button>
+            <button class="chat-btn" onclick="sendQuickChat('¡Mira mi Tycoon! 🏠')">¡Mi Tycoon!</button>
+        </div>
+    </div>
+
+    <!-- Leaderboard Estilo Roblox -->
+    <div id="leaderboard" class="hidden">
+        <div class="lb-header">
+            <span>Jugadores</span>
+            <span>Etapa / B$</span>
+        </div>
+        <div class="lb-row me">
+            <span>😎 Tú (Bloxer)</span>
+            <span id="lbMeStat">E1 • 50</span>
+        </div>
+        <div class="lb-row">
+            <span>🟡 NoobMaster</span>
+            <span>E4 • 210</span>
+        </div>
+        <div class="lb-row">
+            <span>🟣 BuilderGirl</span>
+            <span>E6 • 340</span>
+        </div>
+        <div class="lb-row">
+            <span>🟢 ProObby99</span>
+            <span>E8 • 500</span>
+        </div>
+    </div>
+
+    <!-- Notificación Flotante -->
+    <div id="centerToast">¡Checkpoint guardado!</div>
+
+    <!-- Controles Inferiores (Joystick Táctil/Ratón + Saltar) -->
+    <div id="bottomControls" class="hidden">
+        <div id="joystickZone" class="joystick-zone" title="Arrastra para moverte">
+            <div id="joystickKnob" class="joystick-knob"></div>
+        </div>
+
+        <div class="controls-hint">
+            <strong>WASD / Flechas:</strong> Moverse &nbsp;|&nbsp;
+            <strong>Espacio:</strong> Saltar &nbsp;|&nbsp;
+            <strong>Arrastrar Ratón / Q-E:</strong> Girar Cámara
+        </div>
+
+        <button id="btnJump" class="jump-btn">
+            <span style="font-size:22px;">⬆️</span>
+            <span>SALTAR</span>
+        </button>
+    </div>
+
+    <!-- Modal Personalizador de Avatar Blocky -->
+    <div id="avatarModal" class="modal-overlay hidden">
+        <div class="rbx-modal">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <h2 style="font-size:20px;font-weight:900;">👤 Editor de Avatar Blocky</h2>
+                <button id="closeAvatarBtn" class="rbx-pill" style="height:32px;">✕</button>
+            </div>
+            <p style="font-size:12px;color:#cbd5e1;margin-top:4px;">Personaliza tu personaje estilo Roblox al instante.</p>
+
+            <div class="avatar-section">
+                <div class="avatar-label">Color de Piel (Cabeza y Brazos)</div>
+                <div id="skinSwatches" class="swatch-row"></div>
+            </div>
+
+            <div class="avatar-section">
+                <div class="avatar-label">Color de Camiseta (Torso)</div>
+                <div id="shirtSwatches" class="swatch-row"></div>
+            </div>
+
+            <div class="avatar-section">
+                <div class="avatar-label">Color de Pantalones (Piernas)</div>
+                <div id="pantsSwatches" class="swatch-row"></div>
+            </div>
+
+            <div class="avatar-section">
+                <div class="avatar-label">Accesorio en la Cabeza</div>
+                <div id="accButtons" class="swatch-row"></div>
+            </div>
+
+            <button id="doneAvatarBtn" class="rbx-play-btn" style="margin-top:20px;height:42px;font-size:15px;">
+                ✓ Guardar Avatar
+            </button>
+        </div>
+    </div>
+
+    <!-- Pantalla de Inicio Estilo Roblox -->
+    <div id="startModal" class="modal-overlay">
+        <div class="rbx-modal" style="text-align:center;">
+            <div style="display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;background:#38bdf8;border-radius:16px;margin-bottom:10px;">
+                <span style="width:32px;height:32px;border:5px solid #fff;border-radius:6px;transform:rotate(-12deg);display:block;"></span>
+            </div>
+            <h1 class="rbx-title" style="justify-content:center;">Blox Obby & Tycoon 3D</h1>
+            <p style="font-size:14px;color:#cbd5e1;line-height:1.45;">
+                ¡Salta por el circuito <strong>Obby 3D</strong> de colores con checkpoints automáticos, recoge monedas <strong>BloxCoins (B$)</strong> y pisa los botones verdes del <strong>Mini-Tycoon</strong> para construir tu propia casa-torre!
+            </p>
+
+            <div style="background:#191b1d;border-radius:12px;padding:12px;margin-top:14px;text-align:left;font-size:12px;color:#e2e8f0;line-height:1.6;">
+                <div>🟢 <strong>Modo Fácil:</strong> Plataformas anchas y reaparición instantánea sin perder avance.</div>
+                <div>🏗️ <strong>Mini-Tycoon:</strong> Pisa los botones brillantes a la derecha del Lobby para construir.</div>
+                <div>🎮 <strong>Controles:</strong> WASD/Flechas o Joystick + Espacio para Saltar + Arrastrar cámara.</div>
+            </div>
+
+            <button id="startGameBtn" class="rbx-play-btn">
+                ▶ JUGAR AHORA
+            </button>
+        </div>
+    </div>
+
+<script>
+/**
+ * ============================================================================
+ * BLOX OBBY & TYCOON 3D - MOTOR 3D EN PERSPECTIVA CON CANVAS 2D PURO
+ * Renderizado por caras ordenadas por profundidad (Painter's Algorithm),
+ * avatares articulados estilo Roblox, física 3D de plataformas, Obby + Tycoon.
+ * ============================================================================
+ */
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// --- AUDIO PROCEDURAL CON WEB AUDIO API ---
+class RobloxAudio {
+    constructor() {
+        this.ctx = null;
+        this.muted = false;
+    }
+
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+    }
+
+    toggleMute() {
+        this.muted = !this.muted;
+        document.getElementById('btnMute').textContent = this.muted ? '🔇' : '🔊';
+    }
+
+    playJump() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.14);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+    }
+
+    playCoin() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [987.77, 1318.51].forEach((f, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f, now + i * 0.06);
+            gain.gain.setValueAtTime(0.16, now + i * 0.06);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.2);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + i * 0.06);
+            osc.stop(now + i * 0.06 + 0.2);
+        });
+    }
+
+    playBuild() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [440, 554.37, 659.25, 880].forEach((f, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(f, now + i * 0.055);
+            gain.gain.setValueAtTime(0.11, now + i * 0.055);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.18);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + i * 0.055);
+            osc.stop(now + i * 0.055 + 0.18);
+        });
+    }
+
+    playCheckpoint() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99].forEach((f, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, now + i * 0.07);
+            gain.gain.setValueAtTime(0.18, now + i * 0.07);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.25);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + i * 0.07);
+            osc.stop(now + i * 0.07 + 0.25);
+        });
+    }
+}
+
+const sfx = new RobloxAudio();
+
+// --- CONFIGURACIÓN DE PERSONALIZACIÓN DE AVATAR ---
+const SKIN_COLORS = ['#facc15', '#fed7aa', '#d97706', '#78350f', '#93c5fd', '#86efac'];
+const SHIRT_COLORS = ['#0284c7', '#ef4444', '#10b981', '#a855f7', '#f97316', '#1e293b'];
+const PANTS_COLORS = ['#16a34a', '#1d4ed8', '#334155', '#7c2d12', '#4c1d95', '#0f172a'];
+const ACCESSORIES = [
+    { id: 'none', name: 'Ninguno' },
+    { id: 'cap', name: '🧢 Gorra Roja' },
+    { id: 'crown', name: '👑 Corona Dorada' },
+    { id: 'headphones', name: '🎧 Auriculares' }
+];
+
+// --- ESTADO GLOBAL DEL JUEGO ---
+const game = {
+    running: false,
+    paused: false,
+    lastTime: 0,
+    coins: 50,
+    stage: 1,
+    maxStage: 8,
+    checkpoint: { x: 0, y: 1.5, z: 0 },
+    camera: {
+        yaw: 0.55,      // Ángulo horizontal alrededor del jugador
+        pitch: 0.48,    // Inclinación vertical
+        distance: 19.5, // Distancia de cámara
+        fov: 620,
+        dragging: false,
+        lastMouseX: 0,
+        lastMouseY: 0
+    },
+    keys: {},
+    joystick: { active: false, dx: 0, dy: 0 },
+    blocks: [],      // Bloques 3D del mundo (Lobby, Obby, Tycoon)
+    coinsList: [],   // Monedas flotantes giratorias
+    tycoonPads: [],  // Botones verdes pisables del Tycoon
+    npcs: [],        // Jugadores simulados amigables en el Lobby
+    particles: [],
+    toastTimer: 0,
+    tycoonDropperTimer: 0,
+    hasDropper: false
+};
+
+// Jugador Blocky 3D (Coordenadas en unidades 3D: X = ancho, Y = altura, Z = profundidad)
+const player = {
+    x: 0,
+    y: 1.2,
+    z: 0,
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    w: 1.1,
+    h: 2.6,
+    d: 1.1,
+    yaw: 0,
+    grounded: false,
+    walkCycle: 0,
+    skin: '#facc15',   // Clásico amarillo Roblox Noob
+    shirt: '#0284c7',  // Camiseta azul
+    pants: '#16a34a',  // Pantalones verdes
+    accessory: 'cap'
+};
+
+// --- CONSTRUCCIÓN DEL MUNDO 3D (LOBBY + OBBY + MINI-TYCOON) ---
+function buildWorld() {
+    game.blocks = [];
+    game.coinsList = [];
+    game.tycoonPads = [];
+    game.npcs = [];
+    game.hasDropper = false;
+
+    // 1. Isla Principal (Lobby Spawn) con textura estilo studs de Roblox
+    game.blocks.push({
+        id: 'lobby_base',
+        x: 0, y: -1, z: 0,
+        w: 18, h: 2, d: 18,
+        color: '#22c55e',
+        studs: true
+    });
+
+    // Arco de bienvenida del Obby
+    game.blocks.push({ x: -3.5, y: 2.5, z: -7.5, w: 1.2, h: 5, d: 1.2, color: '#ef4444' });
+    game.blocks.push({ x: 3.5, y: 2.5, z: -7.5, w: 1.2, h: 5, d: 1.2, color: '#3b82f6' });
+    game.blocks.push({ x: 0, y: 5.5, z: -7.5, w: 8.6, h: 1.2, d: 1.4, color: '#facc15', label: 'OBBY 3D ->' });
+
+    // 2. Circuito Obby por Etapas (Plataformas anchas Modo Fácil + Checkpoints)
+    const obbyStages = [
+        // Etapa 1 -> 2: Escalones arcoíris fáciles
+        { x: 0, y: 0.4, z: -13, w: 5.2, h: 1, d: 4.5, color: '#f43f5e' },
+        { x: 0, y: 1.2, z: -19, w: 5.2, h: 1, d: 4.5, color: '#fb923c' },
+        { x: 0, y: 2.0, z: -25, w: 6.5, h: 1, d: 5.5, color: '#ffffff', checkpoint: 2 },
+
+        // Etapa 2 -> 3: Puente de bloques alternos
+        { x: -2.4, y: 2.4, z: -31.5, w: 4.2, h: 1, d: 4.2, color: '#38bdf8' },
+        { x: 2.4, y: 2.8, z: -37.5, w: 4.2, h: 1, d: 4.2, color: '#a855f7' },
+        { x: 0, y: 3.2, z: -44, w: 6.5, h: 1, d: 5.5, color: '#ffffff', checkpoint: 3 },
+
+        // Etapa 3 -> 4: Plataformas móviles suaves
+        { x: 0, y: 3.4, z: -50.5, w: 4.8, h: 1, d: 4.2, color: '#10b981', moveX: 3.5, moveSpeed: 1.4 },
+        { x: 0, y: 3.8, z: -57, w: 4.8, h: 1, d: 4.2, color: '#facc15', moveX: -3.5, moveSpeed: 1.4 },
+        { x: 0, y: 4.2, z: -64, w: 6.5, h: 1, d: 5.5, color: '#ffffff', checkpoint: 4 },
+
+        // Etapa 4 -> 5: Trampolín saltador gigante
+        { x: 0, y: 4.5, z: -70.5, w: 5.0, h: 1.2, d: 5.0, color: '#ec4899', trampoline: true, label: 'SALTO X2' },
+        { x: 0, y: 8.5, z: -78.5, w: 7.0, h: 1, d: 6.0, color: '#ffffff', checkpoint: 5 },
+
+        // Etapa 5 -> 6: Camino en zig-zag colorido
+        { x: 4.5, y: 9.0, z: -85, w: 4.5, h: 1, d: 4.5, color: '#06b6d4' },
+        { x: 9.0, y: 9.5, z: -91, w: 4.5, h: 1, d: 4.5, color: '#f97316' },
+        { x: 4.5, y: 10.0, z: -97, w: 6.5, h: 1, d: 5.5, color: '#ffffff', checkpoint: 6 },
+
+        // Etapa 6 -> 7: Ascenso celestial
+        { x: 0, y: 11.0, z: -103.5, w: 4.6, h: 1, d: 4.4, color: '#8b5cf6' },
+        { x: 0, y: 12.0, z: -110, w: 4.6, h: 1, d: 4.4, color: '#ec4899', moveX: 3.0, moveSpeed: 1.6 },
+        { x: 0, y: 12.8, z: -117, w: 6.8, h: 1, d: 5.8, color: '#ffffff', checkpoint: 7 },
+
+        // Etapa 7 -> 8: Plataforma Final de Campeones + Súper Cofre de Monedas
+        { x: 0, y: 13.5, z: -124, w: 5.0, h: 1, d: 4.5, color: '#facc15' },
+        { x: 0, y: 14.2, z: -132, w: 11.0, h: 1.4, d: 10.0, color: '#fde047', checkpoint: 8, studs: true, label: '¡META OBBY!' }
+    ];
+
+    obbyStages.forEach((b, idx) => {
+        game.blocks.push({
+            ...b,
+            baseX: b.x,
+            phase: idx * 0.9,
+            studs: b.studs || false
+        });
+
+        // Colocar monedas encima de casi cada plataforma
+        game.coinsList.push({
+            x: b.x,
+            y: b.y + b.h / 2 + 1.3,
+            z: b.z,
+            value: b.checkpoint === 8 ? 100 : 15,
+            collected: false,
+            rot: idx * 0.6
+        });
+    });
+
+    // Monedas extra en el Lobby
+    [
+        [-5, 1.3, -4], [5, 1.3, -4], [-5, 1.3, 4], [5, 1.3, 4]
+    ].forEach(([cx, cy, cz], i) => {
+        game.coinsList.push({ x: cx, y: cy, z: cz, value: 10, collected: false, rot: i });
+    });
+
+    // 3. Zona Mini-Tycoon (A la derecha del Lobby: X = +18)
+    game.blocks.push({
+        id: 'tycoon_base',
+        x: 19, y: -1, z: 0,
+        w: 16, h: 2, d: 16,
+        color: '#64748b',
+        studs: true,
+        label: 'MI TYCOON'
+    });
+
+    // Puente que conecta el Lobby con el Tycoon
+    game.blocks.push({
+        x: 10, y: -0.6, z: 0,
+        w: 4, h: 1.2, d: 5,
+        color: '#cbd5e1'
+    });
+
+    // Botones pisables del Tycoon (se desbloquean en secuencia o libremente)
+    game.tycoonPads = [
+        {
+            id: 'floor',
+            name: 'Piso Brillante',
+            cost: 20,
+            x: 14.5, y: 0.25, z: -4.5,
+            built: false,
+            blocks: [
+                { x: 19.5, y: 0.2, z: 0, w: 12, h: 0.4, d: 12, color: '#38bdf8', studs: true }
+            ]
+        },
+        {
+            id: 'dropper',
+            name: 'Generador B$',
+            cost: 35,
+            x: 14.5, y: 0.25, z: -1.5,
+            built: false,
+            blocks: [
+                { x: 22.5, y: 1.6, z: -3.5, w: 2.6, h: 2.6, d: 2.6, color: '#f59e0b', label: '+B$' },
+                { x: 20.5, y: 0.8, z: -3.5, w: 3.5, h: 0.6, d: 1.6, color: '#1e293b' }
+            ]
+        },
+        {
+            id: 'walls',
+            name: 'Paredes Cristal',
+            cost: 50,
+            x: 14.5, y: 0.25, z: 1.5,
+            built: false,
+            blocks: [
+                { x: 19.5, y: 2.4, z: -5.6, w: 12, h: 4.2, d: 0.7, color: '#60a5fa' },
+                { x: 25.2, y: 2.4, z: 0, w: 0.7, h: 4.2, d: 12, color: '#60a5fa' },
+                { x: 19.5, y: 2.4, z: 5.6, w: 12, h: 4.2, d: 0.7, color: '#60a5fa' }
+            ]
+        },
+        {
+            id: 'roof',
+            name: 'Techo y Corona',
+            cost: 80,
+            x: 14.5, y: 0.25, z: 4.5,
+            built: false,
+            blocks: [
+                { x: 19.5, y: 4.8, z: 0, w: 13, h: 0.8, d: 13, color: '#f43f5e' },
+                { x: 19.5, y: 6.4, z: 0, w: 3.2, h: 2.4, d: 3.2, color: '#facc15', label: 'VIP' }
+            ]
+        }
+    ];
+
+    // 4. NPCs amigables estilo Roblox paseando por el Lobby
+    game.npcs = [
+        { name: 'NoobMaster', x: -4.5, y: 1.2, z: 3.5, yaw: 0.4, skin: '#facc15', shirt: '#2563eb', pants: '#16a34a', acc: 'none', phase: 0 },
+        { name: 'BuilderGirl', x: 5.5, y: 1.2, z: -2.5, yaw: -1.2, skin: '#fed7aa', shirt: '#ec4899', pants: '#7c3aed', acc: 'crown', phase: 2.1 }
+    ];
+}
+
+// --- UTILIDADES Y NOTIFICACIONES ---
+function showToast(msg, duration = 2.4) {
+    const el = document.getElementById('centerToast');
+    el.textContent = msg;
+    el.style.opacity = '1';
+    game.toastTimer = duration;
+}
+
+window.sendQuickChat = function(msg) {
+    const box = document.getElementById('chatMessages');
+    const line = document.createElement('div');
+    line.className = 'chat-line';
+    line.innerHTML = `<strong style="color:#4ade80;">[Tú]:</strong> ${msg}`;
+    box.appendChild(line);
+    box.scrollTop = box.scrollHeight;
+};
+
+function updateHUD() {
+    document.getElementById('coinText').textContent = `${game.coins} B$`;
+    document.getElementById('stageText').textContent = `Etapa ${game.stage} / ${game.maxStage}`;
+    document.getElementById('lbMeStat').textContent = `E${game.stage} • ${game.coins}`;
+}
+
+function respawnAtCheckpoint() {
+    player.x = game.checkpoint.x;
+    player.y = game.checkpoint.y + 1.5;
+    player.z = game.checkpoint.z;
+    player.vx = 0;
+    player.vy = 0;
+    player.vz = 0;
+    showToast(`Reapareciste en la Etapa ${game.stage}`);
+}
+
+// --- MOTOR 3D: PROYECCIÓN EN PERSPECTIVA ---
+function getCameraBasis() {
+    const cy = Math.cos(game.camera.yaw);
+    const sy = Math.sin(game.camera.yaw);
+    const cp = Math.cos(game.camera.pitch);
+    const sp = Math.sin(game.camera.pitch);
+
+    // Posición de cámara orbitando alrededor del jugador
+    const targetX = player.x;
+    const targetY = player.y + 1.6;
+    const targetZ = player.z;
+
+    const camX = targetX + sy * cp * game.camera.distance;
+    const camY = targetY + sp * game.camera.distance;
+    const camZ = targetZ + cy * cp * game.camera.distance;
+
+    // Vectores ortonormales de cámara (forward, right, up)
+    const fx = targetX - camX;
+    const fy = targetY - camY;
+    const fz = targetZ - camZ;
+    const fLen = Math.hypot(fx, fy, fz) || 1;
+    const forward = { x: fx / fLen, y: fy / fLen, z: fz / fLen };
+
+    // Right = forward x worldUp(0,1,0) -> (forward.z, 0, -forward.x) o viceversa según sistema
+    let rx = -forward.z;
+    let rz = forward.x;
+    const rLen = Math.hypot(rx, rz) || 1;
+    const right = { x: rx / rLen, y: 0, z: rz / rLen };
+
+    // Up = right x forward
+    const up = {
+        x: right.y * forward.z - right.z * forward.y,
+        y: right.z * forward.x - right.x * forward.z,
+        z: right.x * forward.y - right.y * forward.x
+    };
+
+    return { camX, camY, camZ, forward, right, up };
+}
+
+function projectPoint(wx, wy, wz, basis) {
+    const dx = wx - basis.camX;
+    const dy = wy - basis.camY;
+    const dz = wz - basis.camZ;
+
+    const zCam = dx * basis.forward.x + dy * basis.forward.y + dz * basis.forward.z;
+    if (zCam <= 0.35) return null; // Detrás de la cámara
+
+    const xCam = dx * basis.right.x + dy * basis.right.y + dz * basis.right.z;
+    const yCam = dx * basis.up.x + dy * basis.up.y + dz * basis.up.z;
+
+    const scale = game.camera.fov / zCam;
+    return {
+        x: canvas.width * 0.5 + xCam * scale,
+        y: canvas.height * 0.5 - yCam * scale,
+        z: zCam,
+        scale
+    };
+}
+
+// Oscurecer o aclarar colores hexadecimales para sombreado de caras 3D
+function shadeColor(hex, factor) {
+    const num = parseInt(hex.replace('#', ''), 16);
+    const r = Math.min(255, Math.max(0, Math.round(((num >> 16) & 255) * factor)));
+    const g = Math.min(255, Math.max(0, Math.round(((num >> 8) & 255) * factor)));
+    const b = Math.min(255, Math.max(0, Math.round((num & 255) * factor)));
+    return `rgb(${r}, ${g}, ${b})`;
+}
+
+// --- GENERACIÓN DE CARAS DE UN CUBO 3D ROTADO O ALINEADO ---
+function collectBoxFaces(facesOut, cx, cy, cz, w, h, d, color, yaw = 0, options = {}) {
+    const hw = w * 0.5, hh = h * 0.5, hd = d * 0.5;
+    const cos = Math.cos(yaw);
+    const sin = Math.sin(yaw);
+
+    // 8 vértices locales
+    const localVerts = [
+        [-hw, -hh, -hd], [hw, -hh, -hd], [hw, hh, -hd], [-hw, hh, -hd],
+        [-hw, -hh,  hd], [hw, -hh,  hd], [hw, hh,  hd], [-hw, hh,  hd]
+    ];
+
+    const worldVerts = localVerts.map(([lx, ly, lz]) => ({
+        x: cx + lx * cos - lz * sin,
+        y: cy + ly,
+        z: cz + lx * sin + lz * cos
+    }));
+
+    // 6 caras con índices de vértices (en sentido antihorario mirando desde fuera) y factor de luz
+    const boxQuads = [
+        { idx: [3, 2, 6, 7], shade: 1.06, isTop: true },  // Arriba (+Y)
+        { idx: [0, 4, 5, 1], shade: 0.55, isTop: false }, // Abajo (-Y)
+        { idx: [4, 5, 6, 7], shade: 0.90, isTop: false }, // Frente (+Z)
+        { idx: [1, 0, 3, 2], shade: 0.74, isTop: false }, // Atrás (-Z)
+        { idx: [5, 1, 2, 6], shade: 0.84, isTop: false }, // Derecha (+X)
+        { idx: [0, 4, 7, 3], shade: 0.78, isTop: false }  // Izquierda (-X)
+    ];
+
+    const basis = options.basis;
+
+    for (const q of boxQuads) {
+        const pts = [];
+        let zSum = 0;
+        let visible = true;
+
+        for (const vi of q.idx) {
+            const wv = worldVerts[vi];
+            const p = projectPoint(wv.x, wv.y, wv.z, basis);
+            if (!p) {
+                visible = false;
+                break;
+            }
+            pts.push(p);
+            zSum += p.z;
+        }
+        if (!visible) continue;
+
+        // Backface culling en pantalla 2D
+        const cross = (pts[1].x - pts[0].x) * (pts[2].y - pts[0].y) - (pts[1].y - pts[0].y) * (pts[2].x - pts[0].x);
+        if (cross >= 0) continue;
+
+        facesOut.push({
+            pts,
+            depth: zSum / 4,
+            fill: shadeColor(color, q.shade),
+            stroke: options.noStroke ? null : 'rgba(15, 23, 42, 0.22)',
+            isTop: q.isTop,
+            studs: q.isTop && options.studs,
+            label: q.isTop ? options.label : null,
+            faceFace: options.faceFace && q.idx[0] === 4
+        });
+    }
+}
+
+// --- CONSTRUIR UN AVATAR ARTICULADO ESTILO ROBLOX ---
+function collectRobloxCharacter(facesOut, basis, charData, isPlayer = false) {
+    const { x, y, z, yaw, skin, shirt, pants, accessory, walkCycle } = charData;
+    const swing = Math.sin(walkCycle) * 0.55;
+    const bob = Math.abs(Math.sin(walkCycle)) * 0.08;
+
+    // Pierna Izquierda y Derecha
+    const cos = Math.cos(yaw);
+    const sin = Math.sin(yaw);
+
+    const drawLimb = (ox, oy, oz, w, h, d, col, pitchAngle, isHead = false) => {
+        // Desplazamiento simple por paso
+        const fwdOffset = Math.sin(pitchAngle) * 0.35;
+        const wx = x + (ox * cos - (oz + fwdOffset) * sin);
+        const wy = y + oy + bob;
+        const wz = z + (ox * sin + (oz + fwdOffset) * cos);
+        collectBoxFaces(facesOut, wx, wy, wz, w, h, d, col, yaw, {
+            basis,
+            faceFace: isHead
+        });
+    };
+
+    // Piernas
+    drawLimb(-0.28, -0.65, 0, 0.48, 1.0, 0.5, pants, swing);
+    drawLimb( 0.28, -0.65, 0, 0.48, 1.0, 0.5, pants, -swing);
+
+    // Torso
+    drawLimb(0, 0.35, 0, 1.05, 1.0, 0.55, shirt, 0);
+
+    // Brazos
+    drawLimb(-0.80, 0.35, 0, 0.45, 0.98, 0.48, skin, -swing);
+    drawLimb( 0.80, 0.35, 0, 0.45, 0.98, 0.48, skin, swing);
+
+    // Cabeza estilo Roblox
+    drawLimb(0, 1.22, 0, 0.72, 0.68, 0.72, skin, 0, true);
+
+    // Accesorios
+    if (accessory === 'cap') {
+        drawLimb(0, 1.62, 0, 0.76, 0.22, 0.76, '#ef4444', 0);
+        drawLimb(0, 1.56, 0.45, 0.66, 0.10, 0.35, '#dc2626', 0);
+    } else if (accessory === 'crown') {
+        drawLimb(0, 1.68, 0, 0.68, 0.28, 0.68, '#facc15', 0);
+    } else if (accessory === 'headphones') {
+        drawLimb(-0.44, 1.24, 0, 0.16, 0.38, 0.38, '#1e293b', 0);
+        drawLimb( 0.44, 1.24, 0, 0.16, 0.38, 0.38, '#1e293b', 0);
+        drawLimb(0, 1.62, 0, 0.82, 0.12, 0.16, '#38bdf8', 0);
+    }
+}
+
+// --- FÍSICA Y LÓGICA DEL JUEGO ---
+function update(dt) {
+    if (!game.running || game.paused) return;
+
+    if (game.toastTimer > 0) {
+        game.toastTimer -= dt;
+        if (game.toastTimer <= 0) document.getElementById('centerToast').style.opacity = '0';
+    }
+
+    // Rotar cámara con Q / E
+    if (game.keys['KeyQ']) game.camera.yaw -= 1.8 * dt;
+    if (game.keys['KeyE']) game.camera.yaw += 1.8 * dt;
+
+    // Actualizar plataformas móviles del Obby
+    for (const b of game.blocks) {
+        if (b.moveX) {
+            b.phase += dt * b.moveSpeed;
+            const prevX = b.x;
+            b.x = b.baseX + Math.sin(b.phase) * b.moveX;
+            b.deltaX = b.x - prevX;
+        } else {
+            b.deltaX = 0;
+        }
+    }
+
+    // Movimiento horizontal del jugador relativo a la cámara
+    let inX = 0, inZ = 0;
+    if (game.keys['KeyW'] || game.keys['ArrowUp']) inZ -= 1;
+    if (game.keys['KeyS'] || game.keys['ArrowDown']) inZ += 1;
+    if (game.keys['KeyA'] || game.keys['ArrowLeft']) inX -= 1;
+    if (game.keys['KeyD'] || game.keys['ArrowRight']) inX += 1;
+
+    if (game.joystick.active) {
+        inX = game.joystick.dx;
+        inZ = game.joystick.dy;
+    }
+
+    const mag = Math.hypot(inX, inZ);
+    const moveSpeed = 10.5;
+    if (mag > 0.08) {
+        const nx = inX / Math.max(1, mag);
+        const nz = inZ / Math.max(1, mag);
+
+        const sinY = Math.sin(game.camera.yaw);
+        const cosY = Math.cos(game.camera.yaw);
+
+        // Convertir dirección de pantalla a mundo 3D
+        const worldDX = nx * cosY + nz * sinY;
+        const worldDZ = -nx * sinY + nz * cosY;
+
+        player.vx = worldDX * moveSpeed;
+        player.vz = worldDZ * moveSpeed;
+        player.yaw = Math.atan2(worldDX, worldDZ);
+        player.walkCycle += dt * 13;
+    } else {
+        player.vx *= Math.pow(0.001, dt);
+        player.vz *= Math.pow(0.001, dt);
+        player.walkCycle = 0;
+    }
+
+    // Salto
+    if ((game.keys['Space']) && player.grounded) {
+        jumpPlayer();
+    }
+
+    // Gravedad suave estilo Obby fácil
+    player.vy -= 28 * dt;
+
+    // Aplicar desplazamiento en X y Z
+    player.x += player.vx * dt;
+    player.z += player.vz * dt;
+
+    // Colisión lateral con bloques altos (paredes)
+    const pHalfW = player.w * 0.45;
+    const pHalfD = player.d * 0.45;
+    const playerBottom = player.y - 1.15;
+    const playerTop = player.y + 1.5;
+
+    for (const b of game.blocks) {
+        const bMinX = b.x - b.w * 0.5, bMaxX = b.x + b.w * 0.5;
+        const bMinY = b.y - b.h * 0.5, bMaxY = b.y + b.h * 0.5;
+        const bMinZ = b.z - b.d * 0.5, bMaxZ = b.z + b.d * 0.5;
+
+        if (playerTop > bMinY + 0.15 && playerBottom < bMaxY - 0.15) {
+            if (player.x + pHalfW > bMinX && player.x - pHalfW < bMaxX &&
+                player.z + pHalfD > bMinZ && player.z - pHalfD < bMaxZ) {
+                // Empujar fuera en el eje de menor penetración
+                const penLeft = (player.x + pHalfW) - bMinX;
+                const penRight = bMaxX - (player.x - pHalfW);
+                const penFront = (player.z + pHalfD) - bMinZ;
+                const penBack = bMaxZ - (player.z - pHalfD);
+                const minPen = Math.min(penLeft, penRight, penFront, penBack);
+
+                if (minPen === penLeft) player.x = bMinX - pHalfW;
+                else if (minPen === penRight) player.x = bMaxX + pHalfW;
+                else if (minPen === penFront) player.z = bMinZ - pHalfD;
+                else player.z = bMaxZ + pHalfD;
+            }
+        }
+    }
+
+    // Aplicar desplazamiento vertical Y y detectar suelo/plataformas
+    player.y += player.vy * dt;
+    player.grounded = false;
+
+    const newBottom = player.y - 1.15;
+    for (const b of game.blocks) {
+        const bMinX = b.x - b.w * 0.5, bMaxX = b.x + b.w * 0.5;
+        const bMaxY = b.y + b.h * 0.5;
+        const bMinZ = b.z - b.d * 0.5, bMaxZ = b.z + b.d * 0.5;
+
+        if (player.x + pHalfW > bMinX && player.x - pHalfW < bMaxX &&
+            player.z + pHalfD > bMinZ && player.z - pHalfD < bMaxZ) {
+            // Aterrizar encima de la plataforma
+            if (player.vy <= 0 && newBottom <= bMaxY && newBottom >= bMaxY - 0.85) {
+                player.y = bMaxY + 1.15;
+                player.vy = 0;
+                player.grounded = true;
+
+                // Arrastrar jugador si está sobre plataforma móvil
+                if (b.deltaX) player.x += b.deltaX;
+
+                // Trampolín saltador
+                if (b.trampoline) {
+                    player.vy = 21.5;
+                    player.grounded = false;
+                    sfx.playJump();
+                    showToast('¡Súper Salto Trampolín!');
+                }
+
+                // Checkpoint automático
+                if (b.checkpoint && b.checkpoint > game.stage) {
+                    game.stage = b.checkpoint;
+                    game.checkpoint = { x: b.x, y: bMaxY + 0.5, z: b.z };
+                    sfx.playCheckpoint();
+                    updateHUD();
+                    if (game.stage === game.maxStage) {
+                        showToast('🏆 ¡FELICIDADES! ¡Completaste todo el Obby 3D!', 4);
+                    } else {
+                        showToast(`🏁 ¡Etapa ${game.stage} desbloqueada!`);
+                    }
+                }
+            }
+        }
+    }
+
+    // Si cae al vacío, reaparecer al instante en el último checkpoint
+    if (player.y < -12) {
+        respawnAtCheckpoint();
+    }
+
+    // Recoger monedas BloxCoins
+    for (const c of game.coinsList) {
+        if (c.collected) continue;
+        c.rot += dt * 3;
+        if (Math.hypot(player.x - c.x, player.y - c.y, player.z - c.z) < 1.8) {
+            c.collected = true;
+            game.coins += c.value;
+            sfx.playCoin();
+            updateHUD();
+            showToast(`+${c.value} BloxCoins (B$)`);
+        }
+    }
+
+    // Comprobar botones pisables del Mini-Tycoon
+    for (const pad of game.tycoonPads) {
+        if (pad.built) continue;
+        const d = Math.hypot(player.x - pad.x, player.z - pad.z);
+        if (d < 1.65 && Math.abs(player.y - 1.2) < 1.5) {
+            if (game.coins >= pad.cost) {
+                game.coins -= pad.cost;
+                pad.built = true;
+                pad.blocks.forEach(nb => game.blocks.push({ ...nb }));
+                if (pad.id === 'dropper') game.hasDropper = true;
+                sfx.playBuild();
+                updateHUD();
+                showToast(`🏗️ ¡Construiste: ${pad.name}!`);
+            } else {
+                showToast(`Necesitas ${pad.cost} B$ para ${pad.name}`, 1.2);
+            }
+        }
+    }
+
+    // Generador automático de monedas del Tycoon
+    if (game.hasDropper) {
+        game.tycoonDropperTimer += dt;
+        if (game.tycoonDropperTimer >= 3.0) {
+            game.tycoonDropperTimer = 0;
+            game.coins += 5;
+            updateHUD();
+        }
+    }
+
+    // Animar NPCs amigables en el Lobby
+    for (const npc of game.npcs) {
+        npc.phase += dt * 1.4;
+        npc.yaw = Math.sin(npc.phase) * 0.8;
+    }
+}
+
+function jumpPlayer() {
+    if (player.grounded) {
+        player.vy = 13.8;
+        player.grounded = false;
+        sfx.playJump();
+    }
+}
+
+// --- RENDERIZADO DEL MUNDO 3D ---
+function render() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // 1. Cielo estilo Roblox clásico (degradado celeste brillante)
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    skyGrad.addColorStop(0, '#0284c7');
+    skyGrad.addColorStop(0.55, '#38bdf8');
+    skyGrad.addColorStop(1, '#bae6fd');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Sol cuadrado estilo voxel en el cielo
+    ctx.fillStyle = 'rgba(254, 240, 138, 0.35)';
+    ctx.fillRect(canvas.width - 170, 55, 96, 96);
+    ctx.fillStyle = '#fde047';
+    ctx.fillRect(canvas.width - 154, 71, 64, 64);
+
+    const basis = getCameraBasis();
+    const allFaces = [];
+
+    // 2. Recopilar caras de todos los bloques 3D del mundo
+    for (const b of game.blocks) {
+        collectBoxFaces(allFaces, b.x, b.y, b.z, b.w, b.h, b.d, b.color, 0, {
+            basis,
+            studs: b.studs,
+            label: b.label
+        });
+    }
+
+    // 3. Recopilar botones verdes del Tycoon aún no comprados
+    for (const pad of game.tycoonPads) {
+        if (pad.built) continue;
+        const canAfford = game.coins >= pad.cost;
+        collectBoxFaces(allFaces, pad.x, pad.y, pad.z, 2.2, 0.35, 2.2, canAfford ? '#22c55e' : '#ef4444', 0, {
+            basis,
+            label: `${pad.name} (${pad.cost} B$)`
+        });
+    }
+
+    // 4. Recopilar monedas flotantes giratorias
+    for (const c of game.coinsList) {
+        if (c.collected) continue;
+        const bobY = c.y + Math.sin(c.rot * 1.5) * 0.22;
+        collectBoxFaces(allFaces, c.x, bobY, c.z, 0.85, 0.85, 0.25, '#facc15', c.rot, {
+            basis,
+            label: 'B$'
+        });
+    }
+
+    // 5. Recopilar Jugador y NPCs Blocky 3D
+    collectRobloxCharacter(allFaces, basis, player, true);
+    for (const npc of game.npcs) {
+        collectRobloxCharacter(allFaces, basis, npc, false);
+    }
+
+    // 6. Ordenar todas las caras de atrás hacia adelante (Algoritmo del Pintor)
+    allFaces.sort((a, b) => b.depth - a.depth);
+
+    // 7. Dibujar polígonos 3D proyectados
+    for (const f of allFaces) {
+        ctx.beginPath();
+        ctx.moveTo(f.pts[0].x, f.pts[0].y);
+        for (let i = 1; i < f.pts.length; i++) {
+            ctx.lineTo(f.pts[i].x, f.pts[i].y);
+        }
+        ctx.closePath();
+        ctx.fillStyle = f.fill;
+        ctx.fill();
+
+        if (f.stroke) {
+            ctx.strokeStyle = f.stroke;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
+
+        // Dibujar studs estilo Lego/Roblox en plataformas principales
+        if (f.studs) {
+            const cx = (f.pts[0].x + f.pts[2].x) * 0.5;
+            const cy = (f.pts[0].y + f.pts[2].y) * 0.5;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+            ctx.beginPath();
+            ctx.arc(cx, cy, Math.max(2, 140 / f.depth), 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Dibujar carita clásica de Roblox en la cabeza
+        if (f.faceFace) {
+            const cx = (f.pts[0].x + f.pts[2].x) * 0.5;
+            const cy = (f.pts[0].y + f.pts[2].y) * 0.5;
+            const sz = Math.max(2, 150 / f.depth);
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(cx - sz * 0.45, cy - sz * 0.2, sz * 0.16, 0, Math.PI * 2);
+            ctx.arc(cx + sz * 0.45, cy - sz * 0.2, sz * 0.16, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = Math.max(1.2, sz * 0.12);
+            ctx.beginPath();
+            ctx.arc(cx, cy + sz * 0.05, sz * 0.4, 0.15 * Math.PI, 0.85 * Math.PI);
+            ctx.stroke();
+        }
+
+        // Etiquetas flotantes 3D (Precios Tycoon, Meta, Carteles)
+        if (f.label && f.depth < 42) {
+            const cx = (f.pts[0].x + f.pts[2].x) * 0.5;
+            const cy = (f.pts[0].y + f.pts[2].y) * 0.5 - 12;
+            ctx.font = 'bold 12px "Segoe UI", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+            const tw = ctx.measureText(f.label).width + 12;
+            ctx.fillRect(cx - tw / 2, cy - 13, tw, 18);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(f.label, cx, cy);
+        }
+    }
+}
+
+// --- EDITOR DE AVATAR EN DOM ---
+function buildAvatarEditor() {
+    const buildSwatches = (containerId, list, currentVal, onSelect) => {
+        const el = document.getElementById(containerId);
+        el.innerHTML = '';
+        list.forEach(col => {
+            const btn = document.createElement('button');
+            btn.className = `swatch-btn ${currentVal === col ? 'active' : ''}`;
+            btn.style.backgroundColor = col;
+            btn.onclick = () => {
+                onSelect(col);
+                buildAvatarEditor();
+            };
+            el.appendChild(btn);
+        });
+    };
+
+    buildSwatches('skinSwatches', SKIN_COLORS, player.skin, (c) => player.skin = c);
+    buildSwatches('shirtSwatches', SHIRT_COLORS, player.shirt, (c) => player.shirt = c);
+    buildSwatches('pantsSwatches', PANTS_COLORS, player.pants, (c) => player.pants = c);
+
+    const accEl = document.getElementById('accButtons');
+    accEl.innerHTML = '';
+    ACCESSORIES.forEach(acc => {
+        const btn = document.createElement('button');
+        btn.className = `acc-btn ${player.accessory === acc.id ? 'active' : ''}`;
+        btn.textContent = acc.name;
+        btn.onclick = () => {
+            player.accessory = acc.id;
+            buildAvatarEditor();
+        };
+        accEl.appendChild(btn);
+    });
+}
+
+// --- BUCLE PRINCIPAL ---
+function gameLoop(timestamp) {
+    const dt = Math.min(0.05, (timestamp - game.lastTime) / 1000 || 0.016);
+    game.lastTime = timestamp;
+
+    update(dt);
+    render();
+
+    requestAnimationFrame(gameLoop);
+}
+
+// --- EVENTOS DE TECLADO, RATÓN Y JOYSTICK TÁCTIL ---
+function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+
+window.addEventListener('keydown', (e) => {
+    game.keys[e.code] = true;
+    if (e.code === 'KeyR' && game.running) respawnAtCheckpoint();
+});
+
+window.addEventListener('keyup', (e) => {
+    game.keys[e.code] = false;
+});
+
+// Rotar cámara arrastrando con el ratón sobre el lienzo
+canvas.addEventListener('mousedown', (e) => {
+    game.camera.dragging = true;
+    game.camera.lastMouseX = e.clientX;
+    game.camera.lastMouseY = e.clientY;
+});
+
+window.addEventListener('mousemove', (e) => {
+    if (!game.camera.dragging) return;
+    const dx = e.clientX - game.camera.lastMouseX;
+    const dy = e.clientY - game.camera.lastMouseY;
+    game.camera.lastMouseX = e.clientX;
+    game.camera.lastMouseY = e.clientY;
+
+    game.camera.yaw -= dx * 0.007;
+    game.camera.pitch = Math.max(0.18, Math.min(1.15, game.camera.pitch + dy * 0.006));
+});
+
+window.addEventListener('mouseup', () => {
+    game.camera.dragging = false;
+});
+
+// Joystick virtual (funciona tanto con dedo en pantalla táctil como con ratón)
+const joyZone = document.getElementById('joystickZone');
+const joyKnob = document.getElementById('joystickKnob');
+
+function updateJoystick(clientX, clientY) {
+    const rect = joyZone.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const maxR = 38;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const d = Math.hypot(dx, dy);
+    if (d > maxR) {
+        dx = (dx / d) * maxR;
+        dy = (dy / d) * maxR;
+    }
+    joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    game.joystick.dx = dx / maxR;
+    game.joystick.dy = dy / maxR;
+}
+
+function resetJoystick() {
+    game.joystick.active = false;
+    game.joystick.dx = 0;
+    game.joystick.dy = 0;
+    joyKnob.style.transform = 'translate(0px, 0px)';
+}
+
+joyZone.addEventListener('mousedown', (e) => {
+    e.stopPropagation();
+    game.joystick.active = true;
+    updateJoystick(e.clientX, e.clientY);
+});
+
+window.addEventListener('mousemove', (e) => {
+    if (game.joystick.active) updateJoystick(e.clientX, e.clientY);
+});
+
+window.addEventListener('mouseup', () => {
+    if (game.joystick.active) resetJoystick();
+});
+
+joyZone.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    game.joystick.active = true;
+    const t = e.touches[0];
+    updateJoystick(t.clientX, t.clientY);
+}, { passive: false });
+
+joyZone.addEventListener('touchmove', (e) => {
+    e.preventDefault();
+    if (game.joystick.active) {
+        const t = e.touches[0];
+        updateJoystick(t.clientX, t.clientY);
+    }
+}, { passive: false });
+
+joyZone.addEventListener('touchend', resetJoystick);
+
+// Botones de Interfaz
+document.getElementById('btnJump').addEventListener('click', jumpPlayer);
+document.getElementById('btnJump').addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    jumpPlayer();
+});
+
+document.getElementById('btnResetCheckpoint').addEventListener('click', respawnAtCheckpoint);
+document.getElementById('btnCamAngle').addEventListener('click', () => {
+    game.camera.yaw += Math.PI / 4;
+});
+document.getElementById('btnMute').addEventListener('click', () => sfx.toggleMute());
+document.getElementById('btnToggleChat').addEventListener('click', () => {
+    document.getElementById('chatBox').classList.toggle('hidden');
+});
+
+document.getElementById('btnAvatar').addEventListener('click', () => {
+    buildAvatarEditor();
+    document.getElementById('avatarModal').classList.remove('hidden');
+    game.paused = true;
+});
+
+const closeAvatar = () => {
+    document.getElementById('avatarModal').classList.add('hidden');
+    game.paused = false;
+};
+document.getElementById('closeAvatarBtn').addEventListener('click', closeAvatar);
+document.getElementById('doneAvatarBtn').addEventListener('click', closeAvatar);
+
+document.getElementById('startGameBtn').addEventListener('click', () => {
+    sfx.init();
+    document.getElementById('startModal').classList.add('hidden');
+    document.getElementById('robloxTopBar').classList.remove('hidden');
+    document.getElementById('leaderboard').classList.remove('hidden');
+    document.getElementById('chatBox').classList.remove('hidden');
+    document.getElementById('bottomControls').classList.remove('hidden');
+
+    resizeCanvas();
+    buildWorld();
+    updateHUD();
+
+    game.running = true;
+    game.lastTime = performance.now();
+    requestAnimationFrame(gameLoop);
+});
+
+window.onload = () => {
+    resizeCanvas();
+};
+</script>
+</body>
+</html>
