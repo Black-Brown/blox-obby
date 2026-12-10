@@ -459,7 +459,7 @@
     <!-- Barra Superior Estilo Roblox -->
     <div id="robloxTopBar" class="hidden">
         <div class="top-group">
-            <button id="btnResetCheckpoint" class="rbx-pill" title="Volver al último checkpoint">
+            <button id="btnResetCheckpoint" class="rbx-pill" title="Volver al inicio de la zona">
                 <span class="rbx-icon-square"></span>
                 <span>Reaparecer (R)</span>
             </button>
@@ -596,11 +596,11 @@
             </div>
             <h1 class="rbx-title" style="justify-content:center;">Blox Obby & Tycoon 3D</h1>
             <p style="font-size:14px;color:#cbd5e1;line-height:1.45;">
-                ¡Salta por el circuito <strong>Obby 3D</strong> de colores con checkpoints automáticos, recoge monedas <strong>BloxCoins (B$)</strong> y pisa los botones verdes del <strong>Mini-Tycoon</strong> para construir tu propia casa-torre!
+                ¡Salta por el circuito <strong>Obby 3D</strong>, recoge <strong>BloxCoins (B$)</strong> y construye tu casa-torre en el <strong>Mini-Tycoon</strong>!
             </p>
 
             <div style="background:#191b1d;border-radius:12px;padding:12px;margin-top:14px;text-align:left;font-size:12px;color:#e2e8f0;line-height:1.6;">
-                <div>🏁 <strong>16 etapas:</strong> Los saltos se vuelven más difíciles. Si caes, vuelves al último checkpoint.</div>
+                <div>🏁 <strong>16 etapas:</strong> Si caes, vuelves al inicio. En sala, el portal al Inferno espera a que todos lleguen a la etapa 16.</div>
                 <div>🏗️ <strong>Mini-Tycoon:</strong> Pisa los botones brillantes a la derecha del Lobby para construir.</div>
                 <div>🎮 <strong>Controles:</strong> WASD/Flechas o Joystick + Espacio para Saltar + Arrastrar cámara.</div>
             </div>
@@ -735,6 +735,8 @@ const ACCESSORIES = [
 ];
 
 // --- ESTADO GLOBAL DEL JUEGO ---
+const obbySpawn = { x: 0, y: 1.15, z: 0 };
+const infernoSpawn = { x: 0, y: 4.15, z: -550 };
 const game = {
     running: false,
     paused: false,
@@ -742,7 +744,10 @@ const game = {
     coins: 50,
     stage: 1,
     maxStage: 16,
-    checkpoint: { x: 0, y: 1.5, z: 0 },
+    inInferno: false,
+    infernoComplete: false,
+    onlineRoom: false,
+    portal: null,
     camera: {
         yaw: 0.55,      // Ángulo horizontal alrededor del jugador
         pitch: 0.48,    // Inclinación vertical
@@ -886,6 +891,10 @@ function buildWorld() {
             studs: b.studs || false
         });
 
+        if (b.checkpoint === game.maxStage) {
+            game.portal = { x: b.x, y: b.y + b.h / 2, z: b.z - 2.6 };
+        }
+
         // Colocar monedas encima de casi cada plataforma
         game.coinsList.push({
             x: b.x,
@@ -896,6 +905,8 @@ function buildWorld() {
             rot: idx * 0.6
         });
     });
+
+    buildInferno();
 
     // Monedas extra en el Lobby
     [
@@ -1018,20 +1029,50 @@ document.getElementById('chatForm').addEventListener('submit', async event => {
     if (message && await sendChat(message) && input.value === draft) input.value = '';
 });
 
-function updateHUD() {
-    document.getElementById('coinText').textContent = `${game.coins} B$`;
-    document.getElementById('stageText').textContent = `Etapa ${game.stage} / ${game.maxStage}`;
-    document.getElementById('lbMeStat').textContent = `E${game.stage} • ${game.coins}`;
+function buildInferno() {
+    const { x, z } = infernoSpawn;
+    game.blocks.push(
+        { x, y: -0.5, z: z - 48, w: 38, h: 1, d: 118, color: '#dc2626', lava: true },
+        { x, y: 2.5, z, w: 9, h: 1, d: 8, color: '#292524', label: 'INFERNO' }
+    );
+
+    const platforms = [
+        [-2.8, 3.1, 8], [2.8, 3.9, 15], [-2.8, 4.7, 22], [2.8, 5.5, 29],
+        [-2.8, 6.3, 36], [2.8, 7.1, 43], [-2.8, 7.9, 50], [2.8, 8.7, 57],
+        [-2.8, 9.5, 64], [2.8, 10.3, 71], [-2.8, 11.1, 78], [2.8, 11.9, 85]
+    ];
+    platforms.forEach(([offsetX, y, distance], index) => {
+        const moving = index % 3 === 1;
+        game.blocks.push({
+            x: x + offsetX, y, z: z - distance, w: index < 6 ? 1.85 : 1.65, h: 1, d: 2.2,
+            color: moving ? '#f97316' : '#44403c', baseX: x + offsetX,
+            moveX: moving ? 1.1 : 0, moveSpeed: 1.9 + index * 0.12, phase: index
+        });
+    });
+    game.blocks.push({
+        x, y: 12.7, z: z - 93, w: 8, h: 1, d: 7,
+        color: '#fde047', label: 'META DEL INFERNO', infernoFinish: true
+    });
 }
 
-function respawnAtCheckpoint() {
-    player.x = game.checkpoint.x;
-    player.y = game.checkpoint.y + 1.5;
-    player.z = game.checkpoint.z;
-    player.vx = 0;
-    player.vy = 0;
-    player.vz = 0;
-    showToast(`Reapareciste en la Etapa ${game.stage}`);
+function updateHUD() {
+    document.getElementById('coinText').textContent = `${game.coins} B$`;
+    const area = game.inInferno ? 'Inferno' : `Etapa ${game.stage} / ${game.maxStage}`;
+    document.getElementById('stageText').textContent = game.infernoComplete ? 'Inferno completado' : area;
+    document.getElementById('lbMeStat').textContent = `${game.inInferno ? 'Inferno' : 'E' + game.stage} • ${game.coins}`;
+}
+
+function respawnAtStart(message) {
+    if (!game.inInferno) game.stage = 1;
+    const spawn = game.inInferno ? infernoSpawn : obbySpawn;
+    Object.assign(player, spawn, { vx: 0, vy: 0, vz: 0, grounded: true });
+    updateHUD();
+    showToast(message || (game.inInferno ? 'Volviste al inicio del Inferno' : 'Volviste al inicio del Obby'));
+}
+
+function getPortalProgress() {
+    const localReady = game.stage === game.maxStage;
+    return game.onlineRoom ? multiplayer.portalProgress(localReady) : { open: localReady };
 }
 
 // --- MOTOR 3D: PROYECCIÓN EN PERSPECTIVA ---
@@ -1331,6 +1372,10 @@ function update(dt) {
             player.z + pHalfD > bMinZ && player.z - pHalfD < bMaxZ) {
             // Aterrizar encima de la plataforma
             if (player.vy <= 0 && newBottom <= bMaxY && newBottom >= bMaxY - 0.85) {
+                if (b.lava) {
+                    respawnAtStart('¡Caíste en la lava! Volviste al inicio del Inferno.');
+                    return;
+                }
                 player.y = bMaxY + 1.15;
                 player.vy = 0;
                 player.grounded = true;
@@ -1346,14 +1391,22 @@ function update(dt) {
                     showToast('¡Súper Salto Trampolín!');
                 }
 
-                // Checkpoint automático
+                if (b.infernoFinish && game.inInferno && !game.infernoComplete) {
+                    game.infernoComplete = true;
+                    sfx.playCheckpoint();
+                    updateHUD();
+                    showToast('🏆 ¡Conquistaste el Inferno!', 4);
+                }
+
+                // Avance de etapa
                 if (b.checkpoint && b.checkpoint > game.stage) {
                     game.stage = b.checkpoint;
-                    game.checkpoint = { x: b.x, y: bMaxY + 0.5, z: b.z };
                     sfx.playCheckpoint();
                     updateHUD();
                     if (game.stage === game.maxStage) {
-                        showToast('🏆 ¡FELICIDADES! ¡Completaste todo el Obby 3D!', 4);
+                        showToast(getPortalProgress()?.open
+                            ? '¡Portal al Inferno abierto! Camina hacia él.'
+                            : '¡Llegaste! El portal espera a los demás jugadores.', 4);
                     } else {
                         showToast(`🏁 ¡Etapa ${game.stage} desbloqueada!`);
                     }
@@ -1362,9 +1415,19 @@ function update(dt) {
         }
     }
 
-    // Si cae al vacío, reaparecer al instante en el último checkpoint
+    // El vacío devuelve al jugador al inicio de su zona
     if (player.y < -12) {
-        respawnAtCheckpoint();
+        respawnAtStart();
+        return;
+    }
+
+    const portal = game.portal;
+    if (!game.inInferno && portal && player.grounded && getPortalProgress()?.open &&
+        Math.abs(player.x - portal.x) < 1.15 && Math.abs(player.y - portal.y - 1.15) < 0.3 &&
+        Math.abs(player.z - portal.z) < 0.65) {
+        game.inInferno = true;
+        respawnAtStart('🔥 Bienvenido al Inferno. Este es tu nuevo punto de reaparición.');
+        return;
     }
 
     // Recoger monedas BloxCoins
@@ -1430,9 +1493,9 @@ function render() {
 
     // 1. Cielo estilo Roblox clásico (degradado celeste brillante)
     const skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    skyGrad.addColorStop(0, '#0284c7');
-    skyGrad.addColorStop(0.55, '#38bdf8');
-    skyGrad.addColorStop(1, '#bae6fd');
+    skyGrad.addColorStop(0, game.inInferno ? '#1c0a0a' : '#0284c7');
+    skyGrad.addColorStop(0.55, game.inInferno ? '#7f1d1d' : '#38bdf8');
+    skyGrad.addColorStop(1, game.inInferno ? '#ea580c' : '#bae6fd');
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -1444,6 +1507,19 @@ function render() {
 
     const basis = getCameraBasis();
     const allFaces = [];
+
+    if (!game.inInferno && game.stage === game.maxStage && game.portal) {
+        const { x, y, z } = game.portal;
+        const progress = getPortalProgress();
+        const label = progress?.open ? 'PORTAL AL INFERNO'
+            : progress ? `ESPERANDO JUGADORES (${progress.ready}/${progress.total})` : 'CONECTANDO A LA SALA…';
+        collectBoxFaces(allFaces, x - 1.4, y + 1.7, z, 0.35, 3.4, 0.65, '#f97316', 0, { basis });
+        collectBoxFaces(allFaces, x + 1.4, y + 1.7, z, 0.35, 3.4, 0.65, '#f97316', 0, { basis });
+        collectBoxFaces(allFaces, x, y + 3.4, z, 3.15, 0.35, 0.65, '#fb923c', 0, { basis, label });
+        if (progress?.open) {
+            collectBoxFaces(allFaces, x, y + 1.65, z, 2.45, 3.2, 0.15, '#991b1b', 0, { basis });
+        }
+    }
 
     // 2. Recopilar caras de todos los bloques 3D del mundo
     for (const b of game.blocks) {
@@ -1586,7 +1662,7 @@ function gameLoop(timestamp) {
     game.lastTime = timestamp;
 
     update(dt);
-    multiplayer.tick(player, timestamp, dt);
+    multiplayer.tick(player, timestamp, dt, game.stage === game.maxStage);
     render();
 
     requestAnimationFrame(gameLoop);
@@ -1602,7 +1678,7 @@ window.addEventListener('resize', resizeCanvas);
 window.addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLInputElement) return;
     game.keys[e.code] = true;
-    if (e.code === 'KeyR' && game.running) respawnAtCheckpoint();
+    if (e.code === 'KeyR' && game.running) respawnAtStart();
 });
 
 window.addEventListener('keyup', (e) => {
@@ -1697,7 +1773,7 @@ document.getElementById('btnJump').addEventListener('touchstart', (e) => {
     jumpPlayer();
 });
 
-document.getElementById('btnResetCheckpoint').addEventListener('click', respawnAtCheckpoint);
+document.getElementById('btnResetCheckpoint').addEventListener('click', () => respawnAtStart());
 document.getElementById('btnCamAngle').addEventListener('click', () => {
     game.camera.yaw += Math.PI / 4;
 });
@@ -1722,6 +1798,7 @@ document.getElementById('doneAvatarBtn').addEventListener('click', closeAvatar);
 document.getElementById('startGameForm').addEventListener('submit', event => {
     event.preventDefault();
     const room = document.getElementById('roomCode').value.toUpperCase();
+    game.onlineRoom = Boolean(room);
     player.name = document.getElementById('playerName').value.trim().slice(0, 20);
     document.getElementById('lbMeName').textContent = (player.name || 'Bloxer') + ' (tú)';
     sfx.init();

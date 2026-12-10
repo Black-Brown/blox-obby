@@ -2,12 +2,15 @@ const multiplayer = (() => {
     const projectUrl = 'https://popgjchyjeaewwzimaut.supabase.co';
     const publicKey = 'sb_publishable_STJHlLKQvk6WPXA0BTzdGA_nEWiD1JA';
     const players = new Map();
+    const readyPlayers = new Set();
+    let roomMembers = [];
     const timeout = 5000;
     let channel;
     let id;
     let playerName;
     let connected = false;
     let lastSend = -Infinity;
+    let lastReady;
 
     function displayName(name, playerId) {
         const trimmed = typeof name === 'string' ? name.trim().slice(0, 20) : '';
@@ -20,6 +23,8 @@ const multiplayer = (() => {
         if (![x, y, z, yaw, walkCycle].every(n => Number.isFinite(n) && Math.abs(n) < 1000000)) return;
         if (![skin, shirt, pants].every(color => typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color))) return;
         const name = displayName(payload.name, payload.id);
+        if (payload.readyForInferno === true) readyPlayers.add(payload.id);
+        else readyPlayers.delete(payload.id);
         const target = { x, y, z, yaw, walkCycle, skin, shirt, pants, name, accessory: typeof accessory === 'string' ? accessory : '' };
         const existing = players.get(payload.id);
         const avatar = existing?.avatar ?? { ...target };
@@ -46,6 +51,12 @@ const multiplayer = (() => {
                         payload.text.length > 140 || !payload.text.trim()) return;
                     onChat(displayName(payload.name, payload.id), payload.text.trim());
                 })
+                .on('presence', { event: 'sync' }, () => {
+                    roomMembers = Object.keys(roomChannel.presenceState());
+                    for (const key of readyPlayers) {
+                        if (!roomMembers.includes(key)) readyPlayers.delete(key);
+                    }
+                })
                 .on('presence', { event: 'leave' }, ({ key }) => players.delete(key))
                 .subscribe(status => {
                     connected = status === 'SUBSCRIBED';
@@ -55,6 +66,8 @@ const multiplayer = (() => {
                         void roomChannel.track({ online: true });
                     } else {
                         players.clear();
+                        readyPlayers.clear();
+                        roomMembers = [];
                         setStatus('Sala ' + room + ' · sin conexión');
                     }
                 });
@@ -72,15 +85,22 @@ const multiplayer = (() => {
         }
     }
 
-    function tick(player, now, dt) {
+    function portalProgress(localReady) {
+        if (!connected || !roomMembers.includes(id)) return null;
+        const ready = roomMembers.filter(key => key === id ? localReady : readyPlayers.has(key)).length;
+        return { ready, total: roomMembers.length, open: ready === roomMembers.length };
+    }
+
+    function tick(player, now, dt, readyForInferno) {
         if (!connected) return;
-        if (now - lastSend >= 125) {
+        if (readyForInferno !== lastReady || now - lastSend >= 125) {
             lastSend = now;
+            lastReady = readyForInferno;
             const { x, y, z, yaw, walkCycle, skin, shirt, pants, accessory } = player;
             void channel.send({
                 type: 'broadcast',
                 event: 'move',
-                payload: { id, name: playerName, x, y, z, yaw, walkCycle, skin, shirt, pants, accessory }
+                payload: { id, name: playerName, x, y, z, yaw, walkCycle, skin, shirt, pants, accessory, readyForInferno }
             });
         }
         const blend = 1 - Math.exp(-18 * dt);
@@ -97,5 +117,5 @@ const multiplayer = (() => {
         }
     }
 
-    return { join, tick, players, sendChat };
+    return { join, tick, players, sendChat, portalProgress };
 })();
