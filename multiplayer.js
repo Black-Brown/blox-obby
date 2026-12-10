@@ -5,22 +5,29 @@ const multiplayer = (() => {
     const timeout = 5000;
     let channel;
     let id;
+    let playerName;
     let connected = false;
     let lastSend = -Infinity;
+
+    function displayName(name, playerId) {
+        const trimmed = typeof name === 'string' ? name.trim().slice(0, 20) : '';
+        return trimmed || 'Jugador ' + playerId.slice(0, 6).toUpperCase();
+    }
 
     function receive({ payload }) {
         if (!connected || !payload || typeof payload.id !== 'string' || payload.id === id) return;
         const { x, y, z, yaw, walkCycle, skin, shirt, pants, accessory } = payload;
         if (![x, y, z, yaw, walkCycle].every(n => Number.isFinite(n) && Math.abs(n) < 1000000)) return;
         if (![skin, shirt, pants].every(color => typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color))) return;
-        const target = { x, y, z, yaw, walkCycle, skin, shirt, pants, accessory: typeof accessory === 'string' ? accessory : '' };
+        const name = displayName(payload.name, payload.id);
+        const target = { x, y, z, yaw, walkCycle, skin, shirt, pants, name, accessory: typeof accessory === 'string' ? accessory : '' };
         const existing = players.get(payload.id);
         const avatar = existing?.avatar ?? { ...target };
         if (Math.hypot(avatar.x - x, avatar.y - y, avatar.z - z) > 6) Object.assign(avatar, target);
         players.set(payload.id, { avatar, target, seen: performance.now() });
     }
 
-    async function join(room, setStatus) {
+    async function join(room, name, setStatus, onChat) {
         setStatus('Conectando a ' + room + '…');
         try {
             const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.91.0/+esm');
@@ -28,10 +35,17 @@ const multiplayer = (() => {
                 auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
             });
             id = crypto.randomUUID();
+            playerName = displayName(name, id);
             const roomChannel = client.channel('obby:' + room, { config: { presence: { key: id } } });
             channel = roomChannel;
             roomChannel
                 .on('broadcast', { event: 'move' }, receive)
+                .on('broadcast', { event: 'chat' }, ({ payload }) => {
+                    if (!connected || typeof payload?.id !== 'string' || payload.id === id ||
+                        !/^[a-f0-9-]{36}$/i.test(payload.id) || typeof payload.text !== 'string' ||
+                        payload.text.length > 140 || !payload.text.trim()) return;
+                    onChat(displayName(payload.name, payload.id), payload.text.trim());
+                })
                 .on('presence', { event: 'leave' }, ({ key }) => players.delete(key))
                 .subscribe(status => {
                     connected = status === 'SUBSCRIBED';
@@ -49,6 +63,15 @@ const multiplayer = (() => {
         }
     }
 
+    async function sendChat(text) {
+        if (!connected || !text || text.length > 140) return false;
+        try {
+            return await channel.send({ type: 'broadcast', event: 'chat', payload: { id, name: playerName, text } }) === 'ok';
+        } catch {
+            return false;
+        }
+    }
+
     function tick(player, now, dt) {
         if (!connected) return;
         if (now - lastSend >= 125) {
@@ -57,7 +80,7 @@ const multiplayer = (() => {
             void channel.send({
                 type: 'broadcast',
                 event: 'move',
-                payload: { id, x, y, z, yaw, walkCycle, skin, shirt, pants, accessory }
+                payload: { id, name: playerName, x, y, z, yaw, walkCycle, skin, shirt, pants, accessory }
             });
         }
         const blend = 1 - Math.exp(-18 * dt);
@@ -69,10 +92,10 @@ const multiplayer = (() => {
             for (const axis of ['x', 'y', 'z']) avatar[axis] += (target[axis] - avatar[axis]) * blend;
             const angle = target.yaw - avatar.yaw;
             avatar.yaw += Math.atan2(Math.sin(angle), Math.cos(angle)) * blend;
-            const { walkCycle, skin, shirt, pants, accessory } = target;
-            Object.assign(avatar, { walkCycle, skin, shirt, pants, accessory });
+            const { walkCycle, skin, shirt, pants, accessory, name } = target;
+            Object.assign(avatar, { walkCycle, skin, shirt, pants, accessory, name });
         }
     }
 
-    return { join, tick, players };
+    return { join, tick, players, sendChat };
 })();

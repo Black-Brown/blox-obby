@@ -71,7 +71,7 @@
             cursor: default;
         }
 
-        #roomCode {
+        #playerName, #roomCode {
             width: 100%;
             max-width: 260px;
             margin-top: 6px;
@@ -82,6 +82,9 @@
             color: #fff;
             font: inherit;
             text-align: center;
+        }
+
+        #roomCode {
             text-transform: uppercase;
         }
 
@@ -196,6 +199,29 @@
         .chat-line {
             line-height: 1.3;
             text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+            flex: 0 0 auto;
+            overflow-wrap: anywhere;
+        }
+
+        #chatBox.online {
+            top: 86px;
+        }
+
+        #chatForm {
+            display: flex;
+            gap: 4px;
+            margin-top: 6px;
+        }
+
+        #chatInput {
+            flex: 1;
+            min-width: 0;
+            padding: 5px;
+            border: 1px solid #64748b;
+            border-radius: 6px;
+            background: #191b1d;
+            color: #fff;
+            font-size: 16px;
         }
 
         .chat-quick-btns {
@@ -419,7 +445,7 @@
         }
 
         @media (max-width: 720px) {
-            #leaderboard, #chatBox, .controls-hint {
+            #leaderboard, .controls-hint {
                 display: none;
             }
         }
@@ -450,7 +476,7 @@
             </div>
             <div class="rbx-pill" style="cursor:default;">
                 <span>🏁</span>
-                <span id="stageText" class="stage-badge">Etapa 1 / 8</span>
+                <span id="stageText" class="stage-badge">Etapa 1 / 16</span>
             </div>
             <button id="btnAvatar" class="rbx-pill">
                 <span>👤</span>
@@ -468,15 +494,18 @@
 
     <!-- Chat Rápido Estilo Roblox -->
     <div id="chatBox" class="hidden">
-        <div id="chatMessages" class="chat-messages">
+        <div id="chatMessages" class="chat-messages" role="log">
             <div class="chat-line"><strong style="color:#38bdf8;">[Sistema]:</strong> ¡Bienvenido a Blox Obby & Tycoon 3D!</div>
-            <div class="chat-line"><strong style="color:#facc15;">NoobMaster:</strong> ¡Hola! Vamos al Obby :D</div>
         </div>
         <div class="chat-quick-btns">
             <button class="chat-btn" onclick="sendQuickChat('¡Hola a todos! 👋')">¡Hola!</button>
             <button class="chat-btn" onclick="sendQuickChat('¡GG! 🎉')">¡GG!</button>
             <button class="chat-btn" onclick="sendQuickChat('¡Mira mi Tycoon! 🏠')">¡Mi Tycoon!</button>
         </div>
+        <form id="chatForm" class="hidden">
+            <input id="chatInput" aria-label="Mensaje para la sala" placeholder="Mensaje para la sala" maxlength="140" autocomplete="off" required>
+            <button type="submit" class="chat-btn">Enviar</button>
+        </form>
     </div>
 
     <!-- Leaderboard Estilo Roblox -->
@@ -486,7 +515,7 @@
             <span>Etapa / B$</span>
         </div>
         <div class="lb-row me">
-            <span>😎 Tú (Bloxer)</span>
+            <span id="lbMeName">Bloxer (tú)</span>
             <span id="lbMeStat">E1 • 50</span>
         </div>
         <div class="lb-row">
@@ -571,12 +600,15 @@
             </p>
 
             <div style="background:#191b1d;border-radius:12px;padding:12px;margin-top:14px;text-align:left;font-size:12px;color:#e2e8f0;line-height:1.6;">
-                <div>🟢 <strong>Modo Fácil:</strong> Plataformas anchas y reaparición instantánea sin perder avance.</div>
+                <div>🏁 <strong>16 etapas:</strong> Los saltos se vuelven más difíciles. Si caes, vuelves al último checkpoint.</div>
                 <div>🏗️ <strong>Mini-Tycoon:</strong> Pisa los botones brillantes a la derecha del Lobby para construir.</div>
                 <div>🎮 <strong>Controles:</strong> WASD/Flechas o Joystick + Espacio para Saltar + Arrastrar cámara.</div>
             </div>
 
             <form id="startGameForm">
+                <label for="playerName" style="display:block;margin-top:14px;">Tu nombre</label>
+                <input id="playerName" type="text" maxlength="20" placeholder="Ej. Alex"
+                    autocomplete="nickname" spellcheck="false">
                 <label for="roomCode" style="display:block;margin-top:14px;">Código de sala (opcional)</label>
                 <input id="roomCode" type="text" maxlength="16" pattern="[A-Za-z0-9\-]{3,16}"
                     placeholder="Ej. OBBY123" autocomplete="off" autocapitalize="characters"
@@ -709,7 +741,7 @@ const game = {
     lastTime: 0,
     coins: 50,
     stage: 1,
-    maxStage: 8,
+    maxStage: 16,
     checkpoint: { x: 0, y: 1.5, z: 0 },
     camera: {
         yaw: 0.55,      // Ángulo horizontal alrededor del jugador
@@ -734,6 +766,7 @@ const game = {
 
 // Jugador Blocky 3D (Coordenadas en unidades 3D: X = ancho, Y = altura, Z = profundidad)
 const player = {
+    name: '',
     x: 0,
     y: 1.2,
     z: 0,
@@ -774,7 +807,7 @@ function buildWorld() {
     game.blocks.push({ x: 3.5, y: 2.5, z: -7.5, w: 1.2, h: 5, d: 1.2, color: '#3b82f6' });
     game.blocks.push({ x: 0, y: 5.5, z: -7.5, w: 8.6, h: 1.2, d: 1.4, color: '#facc15', label: 'OBBY 3D ->' });
 
-    // 2. Circuito Obby por Etapas (Plataformas anchas Modo Fácil + Checkpoints)
+    // 2. Circuito Obby por etapas con checkpoints
     const obbyStages = [
         // Etapa 1 -> 2: Escalones arcoíris fáciles
         { x: 0, y: 0.4, z: -13, w: 5.2, h: 1, d: 4.5, color: '#f43f5e' },
@@ -805,10 +838,45 @@ function buildWorld() {
         { x: 0, y: 12.0, z: -110, w: 4.6, h: 1, d: 4.4, color: '#ec4899', moveX: 3.0, moveSpeed: 1.6 },
         { x: 0, y: 12.8, z: -117, w: 6.8, h: 1, d: 5.8, color: '#ffffff', checkpoint: 7 },
 
-        // Etapa 7 -> 8: Plataforma Final de Campeones + Súper Cofre de Monedas
+        // Etapa 7 -> 8: Descanso antes del tramo avanzado
         { x: 0, y: 13.5, z: -124, w: 5.0, h: 1, d: 4.5, color: '#facc15' },
-        { x: 0, y: 14.2, z: -132, w: 11.0, h: 1.4, d: 10.0, color: '#fde047', checkpoint: 8, studs: true, label: '¡META OBBY!' }
+        { x: 0, y: 14.2, z: -132, w: 11.0, h: 1.4, d: 10.0, color: '#ffffff', checkpoint: 8, studs: true, label: 'TRAMO AVANZADO' }
     ];
+
+    let height = 14.2;
+    let distance = -132;
+    for (let stage = 9; stage <= game.maxStage; stage++) {
+        const difficulty = stage - 9;
+        const width = 4.4 - difficulty * 0.35;
+        const spacing = 6.3 + difficulty * 0.18;
+        const rise = 0.7 + difficulty * 0.12;
+        const offset = 1.8 + difficulty * 0.12;
+        const direction = stage % 2 === 0 ? 1 : -1;
+
+        for (let step = 0; step < 3; step++) {
+            height += rise;
+            distance -= spacing;
+            const platform = {
+                x: (step === 1 ? -offset : offset) * direction,
+                y: height, z: distance, w: width, h: 1, d: width,
+                color: ['#06b6d4', '#a855f7', '#f97316'][step]
+            };
+            if (stage >= 12 && step === 1) {
+                platform.moveX = 1.1 + (stage - 12) * 0.25;
+                platform.moveSpeed = 1.4 + (stage - 12) * 0.22;
+            }
+            obbyStages.push(platform);
+        }
+
+        height += rise;
+        distance -= spacing;
+        const finish = stage === game.maxStage;
+        obbyStages.push({
+            x: 0, y: height, z: distance, w: finish ? 11 : 6.5, h: 1, d: finish ? 9 : 5.5,
+            color: finish ? '#fde047' : '#ffffff',
+            checkpoint: stage, studs: finish, label: finish ? '¡META OBBY!' : 'ETAPA ' + stage
+        });
+    }
 
     obbyStages.forEach((b, idx) => {
         game.blocks.push({
@@ -823,7 +891,7 @@ function buildWorld() {
             x: b.x,
             y: b.y + b.h / 2 + 1.3,
             z: b.z,
-            value: b.checkpoint === 8 ? 100 : 15,
+            value: b.checkpoint === game.maxStage ? 100 : 15,
             collected: false,
             rot: idx * 0.6
         });
@@ -916,14 +984,39 @@ function showToast(msg, duration = 2.4) {
     game.toastTimer = duration;
 }
 
-window.sendQuickChat = function(msg) {
+function addChatLine(author, message) {
     const box = document.getElementById('chatMessages');
     const line = document.createElement('div');
+    const label = document.createElement('strong');
+    label.textContent = author + ':';
     line.className = 'chat-line';
-    line.innerHTML = `<strong style="color:#4ade80;">[Tú]:</strong> ${msg}`;
+    line.append(label, ' ' + message);
     box.appendChild(line);
+    if (box.childElementCount > 50) box.firstElementChild.remove();
     box.scrollTop = box.scrollHeight;
+}
+
+async function sendChat(message) {
+    if (!document.getElementById('chatForm').classList.contains('hidden') &&
+        !(await multiplayer.sendChat(message))) {
+        addChatLine('Sistema', 'No se pudo enviar el mensaje a la sala.');
+        return false;
+    }
+    addChatLine(player.name ? player.name + ' (tú)' : 'Tú', message);
+    return true;
+}
+
+window.sendQuickChat = function(message) {
+    void sendChat(message);
 };
+
+document.getElementById('chatForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const input = document.getElementById('chatInput');
+    const draft = input.value;
+    const message = draft.trim();
+    if (message && await sendChat(message) && input.value === draft) input.value = '';
+});
 
 function updateHUD() {
     document.getElementById('coinText').textContent = `${game.coins} B$`;
@@ -1075,7 +1168,7 @@ function collectBoxFaces(facesOut, cx, cy, cz, w, h, d, color, yaw = 0, options 
 
 // --- CONSTRUIR UN AVATAR ARTICULADO ESTILO ROBLOX ---
 function collectRobloxCharacter(facesOut, basis, charData, isPlayer = false) {
-    const { x, y, z, yaw, skin, shirt, pants, accessory, walkCycle } = charData;
+    const { x, y, z, yaw, skin, shirt, pants, accessory, walkCycle, name } = charData;
     const swing = Math.sin(walkCycle) * 0.55;
     const bob = Math.abs(Math.sin(walkCycle)) * 0.08;
 
@@ -1091,7 +1184,8 @@ function collectRobloxCharacter(facesOut, basis, charData, isPlayer = false) {
         const wz = z + (ox * sin + (oz + fwdOffset) * cos);
         collectBoxFaces(facesOut, wx, wy, wz, w, h, d, col, yaw, {
             basis,
-            faceFace: isHead
+            faceFace: isHead,
+            label: isHead ? name : null
         });
     };
 
@@ -1506,6 +1600,7 @@ function resizeCanvas() {
 window.addEventListener('resize', resizeCanvas);
 
 window.addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLInputElement) return;
     game.keys[e.code] = true;
     if (e.code === 'KeyR' && game.running) respawnAtCheckpoint();
 });
@@ -1627,11 +1722,15 @@ document.getElementById('doneAvatarBtn').addEventListener('click', closeAvatar);
 document.getElementById('startGameForm').addEventListener('submit', event => {
     event.preventDefault();
     const room = document.getElementById('roomCode').value.toUpperCase();
+    player.name = document.getElementById('playerName').value.trim().slice(0, 20);
+    document.getElementById('lbMeName').textContent = (player.name || 'Bloxer') + ' (tú)';
     sfx.init();
     document.getElementById('startModal').classList.add('hidden');
     document.getElementById('robloxTopBar').classList.remove('hidden');
     document.getElementById('leaderboard').classList.remove('hidden');
-    document.getElementById('chatBox').classList.remove('hidden');
+    if (!window.matchMedia('(max-width: 720px)').matches) {
+        document.getElementById('chatBox').classList.remove('hidden');
+    }
     document.getElementById('bottomControls').classList.remove('hidden');
 
     resizeCanvas();
@@ -1642,9 +1741,11 @@ document.getElementById('startGameForm').addEventListener('submit', event => {
     game.lastTime = performance.now();
     requestAnimationFrame(gameLoop);
     if (room) {
+        document.getElementById('chatBox').classList.add('online');
+        document.getElementById('chatForm').classList.remove('hidden');
         const status = document.getElementById('roomStatus');
         status.classList.remove('hidden');
-        void multiplayer.join(room, message => { status.textContent = message; });
+        void multiplayer.join(room, player.name, message => { status.textContent = message; }, addChatLine);
     }
 });
 
