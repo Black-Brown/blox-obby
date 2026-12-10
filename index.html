@@ -71,7 +71,7 @@
             cursor: default;
         }
 
-        #playerName, #roomCode {
+        #playerName, #roomCode, #gameMode {
             width: 100%;
             max-width: 260px;
             margin-top: 6px;
@@ -359,6 +359,11 @@
             color: #ffffff;
         }
 
+        #startModal .rbx-modal {
+            max-height: 100%;
+            overflow-y: auto;
+        }
+
         .rbx-title {
             font-size: 26px;
             font-weight: 900;
@@ -606,6 +611,14 @@
             </div>
 
             <form id="startGameForm">
+                <label for="gameMode" style="display:block;margin-top:14px;">Modo de juego</label>
+                <select id="gameMode" aria-describedby="modeHint">
+                    <option value="normal">Normal</option>
+                    <option value="chain">Encadenados</option>
+                </select>
+                <div id="modeHint" class="hidden" style="margin-top:6px;font-size:12px;">
+                    Entra con el mismo código que tus amigos y coordinen los saltos: la cadena tira al separarse.
+                </div>
                 <label for="playerName" style="display:block;margin-top:14px;">Tu nombre</label>
                 <input id="playerName" type="text" maxlength="20" placeholder="Ej. Alex"
                     autocomplete="nickname" spellcheck="false">
@@ -747,6 +760,7 @@ const game = {
     inInferno: false,
     infernoComplete: false,
     onlineRoom: false,
+    chained: false,
     portal: null,
     camera: {
         yaw: 0.55,      // Ángulo horizontal alrededor del jugador
@@ -1075,6 +1089,25 @@ function getPortalProgress() {
     return game.onlineRoom ? multiplayer.portalProgress(localReady) : { open: localReady };
 }
 
+// La cadena tira en horizontal para conservar el control del salto.
+const chainLength = 8;
+function applyChainPull() {
+    for (const [a, b] of multiplayer.chainLinks(player, game.inInferno)) {
+        if (a !== player && b !== player) continue;
+        const partner = a === player ? b : a;
+        const dx = partner.x - player.x;
+        const dz = partner.z - player.z;
+        const distance = Math.hypot(dx, dz);
+        if (distance <= chainLength) continue;
+        const ux = dx / distance;
+        const uz = dz / distance;
+        const outwardSpeed = Math.min(0, player.vx * ux + player.vz * uz);
+        const pull = Math.min(10.5, (distance - chainLength) * 2) - outwardSpeed;
+        player.vx += ux * pull;
+        player.vz += uz * pull;
+    }
+}
+
 // --- MOTOR 3D: PROYECCIÓN EN PERSPECTIVA ---
 function getCameraBasis() {
     const cy = Math.cos(game.camera.yaw);
@@ -1326,6 +1359,7 @@ function update(dt) {
     player.vy -= 28 * dt;
 
     // Aplicar desplazamiento en X y Z
+    if (game.chained) applyChainPull();
     player.x += player.vx * dt;
     player.z += player.vz * dt;
 
@@ -1558,12 +1592,35 @@ function render() {
     for (const { avatar } of multiplayer.players.values()) {
         collectRobloxCharacter(allFaces, basis, avatar);
     }
+    if (game.chained) {
+        for (const [a, b] of multiplayer.chainLinks(player, game.inInferno)) {
+            const start = projectPoint(a.x, a.y + 0.35, a.z, basis);
+            const end = projectPoint(b.x, b.y + 0.35, b.z, basis);
+            if (!start || !end) continue;
+            allFaces.push({ pts: [start, end], depth: (start.z + end.z) / 2, chain: true,
+                taut: Math.hypot(a.x - b.x, a.z - b.z) > chainLength });
+        }
+    }
 
     // 6. Ordenar todas las caras de atrás hacia adelante (Algoritmo del Pintor)
     allFaces.sort((a, b) => b.depth - a.depth);
 
     // 7. Dibujar polígonos 3D proyectados
     for (const f of allFaces) {
+        if (f.chain) {
+            ctx.beginPath();
+            ctx.moveTo(f.pts[0].x, f.pts[0].y);
+            ctx.lineTo(f.pts[1].x, f.pts[1].y);
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 5;
+            ctx.stroke();
+            ctx.strokeStyle = f.taut ? '#fbbf24' : '#e2e8f0';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([5, 3]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            continue;
+        }
         ctx.beginPath();
         ctx.moveTo(f.pts[0].x, f.pts[0].y);
         for (let i = 1; i < f.pts.length; i++) {
@@ -1662,7 +1719,7 @@ function gameLoop(timestamp) {
     game.lastTime = timestamp;
 
     update(dt);
-    multiplayer.tick(player, timestamp, dt, game.stage === game.maxStage);
+    multiplayer.tick(player, timestamp, dt, game.stage === game.maxStage, game.inInferno);
     render();
 
     requestAnimationFrame(gameLoop);
@@ -1795,9 +1852,19 @@ const closeAvatar = () => {
 document.getElementById('closeAvatarBtn').addEventListener('click', closeAvatar);
 document.getElementById('doneAvatarBtn').addEventListener('click', closeAvatar);
 
+const modeSelect = document.getElementById('gameMode');
+const roomInput = document.getElementById('roomCode');
+modeSelect.addEventListener('change', () => {
+    const chained = modeSelect.value === 'chain';
+    roomInput.required = chained;
+    document.querySelector('label[for="roomCode"]').textContent = chained ? 'Código de sala' : 'Código de sala (opcional)';
+    document.getElementById('modeHint').classList.toggle('hidden', !chained);
+});
+
 document.getElementById('startGameForm').addEventListener('submit', event => {
     event.preventDefault();
-    const room = document.getElementById('roomCode').value.toUpperCase();
+    const room = roomInput.value.toUpperCase();
+    game.chained = modeSelect.value === 'chain';
     game.onlineRoom = Boolean(room);
     player.name = document.getElementById('playerName').value.trim().slice(0, 20);
     document.getElementById('lbMeName').textContent = (player.name || 'Bloxer') + ' (tú)';
@@ -1822,7 +1889,7 @@ document.getElementById('startGameForm').addEventListener('submit', event => {
         document.getElementById('chatForm').classList.remove('hidden');
         const status = document.getElementById('roomStatus');
         status.classList.remove('hidden');
-        void multiplayer.join(room, player.name, message => { status.textContent = message; }, addChatLine);
+        void multiplayer.join(room, player.name, message => { status.textContent = message; }, addChatLine, game.chained);
     }
 });
 

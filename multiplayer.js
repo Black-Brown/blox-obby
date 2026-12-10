@@ -25,15 +25,17 @@ const multiplayer = (() => {
         const name = displayName(payload.name, payload.id);
         if (payload.readyForInferno === true) readyPlayers.add(payload.id);
         else readyPlayers.delete(payload.id);
-        const target = { x, y, z, yaw, walkCycle, skin, shirt, pants, name, accessory: typeof accessory === 'string' ? accessory : '' };
+        const target = { x, y, z, yaw, walkCycle, skin, shirt, pants, name, inInferno: payload.inInferno === true,
+            accessory: typeof accessory === 'string' ? accessory : '' };
         const existing = players.get(payload.id);
         const avatar = existing?.avatar ?? { ...target };
         if (Math.hypot(avatar.x - x, avatar.y - y, avatar.z - z) > 6) Object.assign(avatar, target);
         players.set(payload.id, { avatar, target, seen: performance.now() });
     }
 
-    async function join(room, name, setStatus, onChat) {
-        setStatus('Conectando a ' + room + '…');
+    async function join(room, name, setStatus, onChat, chained) {
+        const roomLabel = (chained ? 'Encadenados · ' : 'Sala ') + room;
+        setStatus('Conectando · ' + roomLabel + '…');
         try {
             const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.91.0/+esm');
             const client = createClient(projectUrl, publicKey, {
@@ -41,7 +43,9 @@ const multiplayer = (() => {
             });
             id = crypto.randomUUID();
             playerName = displayName(name, id);
-            const roomChannel = client.channel('obby:' + room, { config: { presence: { key: id } } });
+            const roomChannel = client.channel((chained ? 'obby-chain:' : 'obby:') + room, {
+                config: { presence: { key: id } }
+            });
             channel = roomChannel;
             roomChannel
                 .on('broadcast', { event: 'move' }, receive)
@@ -52,7 +56,7 @@ const multiplayer = (() => {
                     onChat(displayName(payload.name, payload.id), payload.text.trim());
                 })
                 .on('presence', { event: 'sync' }, () => {
-                    roomMembers = Object.keys(roomChannel.presenceState());
+                    roomMembers = Object.keys(roomChannel.presenceState()).sort();
                     for (const key of readyPlayers) {
                         if (!roomMembers.includes(key)) readyPlayers.delete(key);
                     }
@@ -62,13 +66,13 @@ const multiplayer = (() => {
                     connected = status === 'SUBSCRIBED';
                     if (connected) {
                         lastSend = -Infinity;
-                        setStatus('Sala ' + room);
+                        setStatus(roomLabel);
                         void roomChannel.track({ online: true });
                     } else {
                         players.clear();
                         readyPlayers.clear();
                         roomMembers = [];
-                        setStatus('Sala ' + room + ' · sin conexión');
+                        setStatus(roomLabel + ' · sin conexión');
                     }
                 });
         } catch {
@@ -91,7 +95,17 @@ const multiplayer = (() => {
         return { ready, total: roomMembers.length, open: ready === roomMembers.length };
     }
 
-    function tick(player, now, dt, readyForInferno) {
+    function chainLinks(player, inInferno) {
+        const participants = roomMembers.filter(key => key === id || players.get(key)?.target.inInferno === inInferno);
+        const links = [];
+        for (let i = 1; i < participants.length; i++) {
+            const endpoints = [participants[i - 1], participants[i]].map(key => key === id ? player : players.get(key).avatar);
+            links.push(endpoints);
+        }
+        return links;
+    }
+
+    function tick(player, now, dt, readyForInferno, inInferno) {
         if (!connected) return;
         if (readyForInferno !== lastReady || now - lastSend >= 125) {
             lastSend = now;
@@ -100,7 +114,7 @@ const multiplayer = (() => {
             void channel.send({
                 type: 'broadcast',
                 event: 'move',
-                payload: { id, name: playerName, x, y, z, yaw, walkCycle, skin, shirt, pants, accessory, readyForInferno }
+                payload: { id, name: playerName, x, y, z, yaw, walkCycle, skin, shirt, pants, accessory, readyForInferno, inInferno }
             });
         }
         const blend = 1 - Math.exp(-18 * dt);
@@ -117,5 +131,5 @@ const multiplayer = (() => {
         }
     }
 
-    return { join, tick, players, sendChat, portalProgress };
+    return { join, tick, players, sendChat, portalProgress, chainLinks };
 })();
